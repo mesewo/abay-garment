@@ -21,15 +21,24 @@ export default function PaymentSuccess() {
     const verify = async () => {
       const reference =
         searchParams.get("tx_ref") || localStorage.getItem("last_tx_ref");
+      const savedOrderId = sessionStorage.getItem("currentOrderId");
+      let orderId = savedOrderId;
+      try {
+        orderId = savedOrderId ? JSON.parse(savedOrderId) : null;
+      } catch {
+        orderId = savedOrderId;
+      }
 
-      if (!reference) {
-        setError("Missing transaction reference.");
+      if (!reference && !orderId) {
+        setError("Missing transaction reference and order ID.");
         setStatus(null);
         return;
       }
 
       try {
-        const { data } = await axios.post("/api/payment/verify", { reference });
+        const { data } = await axios.post("/api/payment/verify", {
+          ...(reference ? { reference } : { orderId }),
+        });
         if (cancelled) return;
 
         if (!data.success || !data.orderId) {
@@ -41,6 +50,7 @@ export default function PaymentSuccess() {
         setOrderId(data.orderId);
         setStatus(null);
         localStorage.removeItem("last_tx_ref");
+        sessionStorage.removeItem("currentOrderId");
         dispatch(clearCart());
         dispatch(clearBulkCart());
       } catch (err) {

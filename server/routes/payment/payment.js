@@ -5,6 +5,13 @@ import Order from "../../models/Order.js";
 
 const router = express.Router();
 
+export const buildChapaReturnUrl = (clientUrl, txRef) => {
+  const returnUrl = new URL("/shop/payment-success", clientUrl);
+  returnUrl.searchParams.set("from", "chapa");
+  returnUrl.searchParams.set("tx_ref", txRef);
+  return returnUrl.toString();
+};
+
 router.post("/initiate", requireAuth, async (req, res) => {
   try {
     const { orderId } = req.body;
@@ -54,7 +61,7 @@ router.post("/initiate", requireAuth, async (req, res) => {
         first_name: firstName,
         last_name: lastName,
         tx_ref: order.tx_ref,
-        return_url: `${clientUrl}/shop/payment-success?from=chapa`,
+        return_url: buildChapaReturnUrl(clientUrl, order.tx_ref),
       },
       {
         headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` },

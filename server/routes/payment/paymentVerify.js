@@ -1,33 +1,29 @@
 import express from "express";
 import axios from "axios";
+import mongoose from "mongoose";
 import Order from "../../models/Order.js";
 import { requireAuth } from "../../middleware/auth.js";
 
 const router = express.Router();
 
 router.post("/verify", requireAuth, async (req, res) => {
-  const { reference } = req.body;
+  const { reference, orderId } = req.body;
 
-  if (!reference) {
-    return res.status(400).json({ error: "Missing payment reference" });
+  if (!reference && !orderId) {
+    return res.status(400).json({ error: "Missing transaction reference or order ID" });
+  }
+  if (!reference && !mongoose.isValidObjectId(orderId)) {
+    return res.status(400).json({ error: "Invalid order ID" });
   }
   if (!process.env.CHAPA_SECRET_KEY) {
     return res.status(500).json({ error: "Payment provider is not configured" });
   }
 
   try {
-    const response = await axios.get(
-      `https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(reference)}`,
-      { headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` } }
-    );
+    const order = reference
+      ? await Order.findOne({ tx_ref: reference })
+      : await Order.findById(orderId);
 
-    const data = response.data;
-
-    if (data.status !== "success" || data.data?.status !== "success") {
-      return res.status(400).json({ error: "Payment not successful" });
-    }
-
-    const order = await Order.findOne({ tx_ref: reference });
     if (!order) {
       return res.status(404).json({ error: "Order not found" });
     }
@@ -36,6 +32,21 @@ router.post("/verify", requireAuth, async (req, res) => {
     const isStaff = ["admin", "accountant"].includes(req.user.role);
     if (!isOwner && !isStaff) {
       return res.status(403).json({ error: "You cannot verify this payment" });
+    }
+    if (!order.tx_ref) {
+      return res.status(400).json({ error: "Order has no transaction reference" });
+    }
+
+    const verificationReference = reference || order.tx_ref;
+    const response = await axios.get(
+      `https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(verificationReference)}`,
+      { headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` } }
+    );
+
+    const data = response.data;
+
+    if (data.status !== "success" || data.data?.status !== "success") {
+      return res.status(400).json({ error: "Payment not successful" });
     }
 
     // Chapa tells us the amount that was actually paid; make sure it matches.
@@ -46,7 +57,7 @@ router.post("/verify", requireAuth, async (req, res) => {
 
     if (order.paymentStatus !== "paid") {
       order.paymentStatus = "paid";
-      order.paymentId = reference;
+      order.paymentId = verificationReference;
       order.paymentPaidAt = new Date();
       if (order.orderStatus === "pending") order.orderStatus = "confirmed";
       await order.save();

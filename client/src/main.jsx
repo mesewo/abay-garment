@@ -9,10 +9,11 @@ import store from "./store/store.js";
 import { Toaster } from "./components/ui/toaster.jsx";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
-// All axios calls (including the many relative "/api/..." calls) go to the
-// deployed API. In development VITE_API_URL can be empty so Vite's proxy
-// handles /api requests.
-const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+// Keep development API requests same-origin so session cookies work; Vite
+// proxies /api using VITE_API_URL or its localhost default.
+const apiUrl = import.meta.env.DEV
+  ? ""
+  : (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 axios.defaults.baseURL = apiUrl;
 axios.defaults.withCredentials = true;
 

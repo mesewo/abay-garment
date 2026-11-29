@@ -31,8 +31,8 @@ const publicUser = (user) => ({
   lastLogin: user.lastLogin,
 });
 
-const setAuthCookie = (res, user) =>
-  res.cookie("token", signAuthToken(user), authCookieOptions());
+const setAuthCookie = (req, res, user) =>
+  res.cookie("token", signAuthToken(user), authCookieOptions(req));
 
 // Register
 export const registerUser = async (req, res) => {
@@ -136,7 +136,7 @@ export const loginUser = async (req, res) => {
     checkUser.lastLogin = new Date();
     await checkUser.save();
 
-    setAuthCookie(res, checkUser);
+    setAuthCookie(req, res, checkUser);
 
     return res.status(200).json({
       success: true,
@@ -215,7 +215,7 @@ export const googleLogin = async (req, res) => {
       await user.save();
     }
 
-    setAuthCookie(res, user);
+    setAuthCookie(req, res, user);
 
     return res.status(200).json({
       success: true,
@@ -337,7 +337,7 @@ export const resetPassword = async (req, res) => {
 
 // Logout
 export const logoutUser = (req, res) => {
-  res.clearCookie("token", clearAuthCookieOptions()).json({
+  res.clearCookie("token", clearAuthCookieOptions(req)).json({
     success: true,
     message: "Logged out successfully!",
   });

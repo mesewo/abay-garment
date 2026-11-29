@@ -1,17 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useLayoutEffect } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export default function DarkModeToggle() {
-  const [dark, setDark] = useState(
-    () => window.matchMedia("(prefers-color-scheme: dark)").matches
-  );
+const getInitialTheme = () => {
+  const savedTheme = window.localStorage.getItem("theme");
+  if (savedTheme === "dark" || savedTheme === "light") {
+    return savedTheme === "dark";
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+};
 
-  useEffect(() => {
-    if (dark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+export default function DarkModeToggle() {
+  const [dark, setDark] = useState(getInitialTheme);
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    window.localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
 
   return (
@@ -19,6 +22,7 @@ export default function DarkModeToggle() {
       onClick={() => setDark((d) => !d)}
       className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-blue-200 dark:hover:bg-blue-800 transition"
       aria-label="Toggle dark mode"
+      aria-pressed={dark}
     >
       {dark ? (
         <Sun className="w-5 h-5 text-yellow-400" />

@@ -89,11 +89,15 @@ export default function ShoppingCheckout() {
       }
 
       const tx_ref = orderResponse.tx_refs?.[0];
+      if (tx_ref) localStorage.setItem("last_tx_ref", tx_ref);
 
-      const { data } = await axios.post("/api/payment/initiate", { orderId });
+      const { data } = await axios.post(
+        "/api/payment/initiate",
+        { orderId },
+        { withCredentials: true }
+      );
 
       if (data.data?.checkout_url) {
-        if (tx_ref) localStorage.setItem("last_tx_ref", tx_ref);
         window.location.href = data.data.checkout_url;
       } else {
         toast({

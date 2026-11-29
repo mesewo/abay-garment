@@ -51,6 +51,7 @@ function ShoppingOrders() {
               <TableHead>Order ID</TableHead>
               <TableHead>Order Date</TableHead>
               <TableHead>Order Status</TableHead>
+              <TableHead>Payment Status</TableHead>
               <TableHead>Order Price</TableHead>
               <TableHead>
                 <span className="sr-only">Details</span>
@@ -76,6 +77,17 @@ function ShoppingOrders() {
                           }`}
                         >
                           {orderItem?.orderStatus}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={`py-1 px-3 ${
+                            orderItem?.paymentStatus === "paid"
+                              ? "bg-green-500"
+                              : "bg-amber-500"
+                          }`}
+                        >
+                          {orderItem?.paymentStatus || "pending"}
                         </Badge>
                       </TableCell>
                       <TableCell>Br{orderItem?.totalAmount}</TableCell>

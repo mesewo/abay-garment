@@ -42,8 +42,8 @@ export default function SellerProductRequest() {
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
-        const prodRes = await axios.get("/api/factman/products/get");
-        const factoryProds = (prodRes.data.data || []).filter(p => p.isActive);
+        const prodRes = await axios.get("/api/seller/products/factory");
+        const factoryProds = prodRes.data.data || [];
         setProducts(factoryProds);
         dispatch(fetchMyRequests());
       } catch (err) {
@@ -64,8 +64,8 @@ export default function SellerProductRequest() {
 
   // Fetch factory products for the dialog
   const fetchFactoryProducts = async () => {
-    const res = await axios.get("/api/factman/products/get");
-    setFactoryProducts((res.data.data || []).filter(p => p.isActive));
+    const res = await axios.get("/api/seller/products/factory");
+    setFactoryProducts(res.data.data || []);
   };
 
   const handleRequest = async (productId) => {

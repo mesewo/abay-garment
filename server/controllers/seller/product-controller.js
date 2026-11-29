@@ -14,6 +14,16 @@ export const getSellerProducts = async (req, res) => {
   }
 };
 
+export const getFactoryProducts = async (req, res) => {
+  try {
+    const products = await Product.find({ isActive: true });
+    return res.status(200).json({ success: true, data: products });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
 export const addSellerProduct = async (req, res) => {
   try {
     if (!req.user || !req.user.id) {

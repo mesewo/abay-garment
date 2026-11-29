@@ -11,6 +11,9 @@ const getSecret = () => {
   return secret;
 };
 
+const usesSecureCookies = (req) =>
+  process.env.NODE_ENV === "production" || Boolean(req?.secure);
+
 export const signAuthToken = (user) =>
   jwt.sign(
     {
@@ -23,20 +26,26 @@ export const signAuthToken = (user) =>
     { expiresIn: getTokenTtl() }
   );
 
-export const authCookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-  path: "/",
-});
+export const authCookieOptions = (req) => {
+  const secure = usesSecureCookies(req);
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? "none" : "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/",
+  };
+};
 
-export const clearAuthCookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  path: "/",
-});
+export const clearAuthCookieOptions = (req) => {
+  const secure = usesSecureCookies(req);
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? "none" : "lax",
+    path: "/",
+  };
+};
 
 /**
  * Verifies the JWT cookie and loads a fresh copy of the user so that

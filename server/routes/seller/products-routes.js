@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getSellerProducts,
+  getFactoryProducts,
   addSellerProduct,
   getApprovedSellerProducts,
   getUnsoldProducts,
@@ -9,6 +10,7 @@ import { sellerAuthMiddleware } from "../../controllers/auth/auth-controller.js"
 
 const router = express.Router();
 
+router.get("/factory", sellerAuthMiddleware, getFactoryProducts);
 router.get("/", sellerAuthMiddleware, getSellerProducts);
 router.post("/", sellerAuthMiddleware,  addSellerProduct);
 router.get("/approved", sellerAuthMiddleware, getApprovedSellerProducts);
