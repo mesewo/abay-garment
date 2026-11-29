@@ -32,6 +32,7 @@ export default function AccountantDashboard() {
     { title: "Paid Transactions", value: stats.totalTransactions || 0 },
     { title: "Pending Requests", value: stats.totalRequests || 0 },
     { title: "Awaiting Payment", value: stats.pendingPayments || 0 },
+    { title: "Refunds Due", value: stats.refundsDue || 0 },
     { title: "Total Revenue", value: formatCurrency(stats.totalRevenue) },
   ];
 
@@ -60,7 +61,7 @@ export default function AccountantDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {cards.map((card) => (
           <Card key={card.title}>
             <CardHeader>

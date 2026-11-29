@@ -42,13 +42,22 @@ export const getAllRequests = async (req, res) => {
 
 export const getAccountantStats = async (req, res) => {
   try {
-    const [totalTransactions, pendingRequests, pendingPayments, revenue] =
+    // Money that must go back to the buyer is not revenue.
+    const keptRevenue = {
+      paymentStatus: "paid",
+      needsRefund: { $ne: true },
+      orderStatus: { $nin: ["cancelled", "rejected"] },
+    };
+
+    const [totalTransactions, pendingRequests, pendingPayments, refundsDue, revenue] =
       await Promise.all([
-        Order.countDocuments({ paymentStatus: "paid" }),
+        Order.countDocuments(keptRevenue),
         ProductRequest.countDocuments({ status: "pending" }),
-        Order.countDocuments({ paymentStatus: "pending" }),
+        // Cancelled/expired orders are not "awaiting payment" any more.
+        Order.countDocuments({ paymentStatus: "pending", orderStatus: "pending" }),
+        Order.countDocuments({ needsRefund: true }),
         Order.aggregate([
-          { $match: { paymentStatus: "paid" } },
+          { $match: keptRevenue },
           { $group: { _id: null, total: { $sum: "$totalAmount" } } },
         ]),
       ]);
@@ -59,6 +68,7 @@ export const getAccountantStats = async (req, res) => {
         totalTransactions,
         totalRequests: pendingRequests,
         pendingPayments,
+        refundsDue,
         totalRevenue: revenue[0]?.total || 0,
       },
     });

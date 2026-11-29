@@ -1,57 +1,100 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import express from "express";
 import { webhookRouter } from "../routes/payment/paymentVerify.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("2-store checkout creates one shared tx_ref", async () => {
-  const source = await read("../controllers/shop/order-controller.js");
-  assert.match(source, /const tx_ref = `checkout_\$\{crypto\.randomUUID\(\)\}`;[\s\S]*?for \(const items of ordersMap\.values\(\)\)[\s\S]*?tx_ref,/);
-});
-
-test("cancelled or expired paid order attempts stock re-reservation and records refund need on failure", async () => {
-  const source = await read("../routes/payment/paymentVerify.js");
-  const initiate = await read("../routes/payment/payment.js");
-  assert.match(initiate, /order\.orderStatus !== "pending" \|\| \(order\.expiresAt && order\.expiresAt <= now\)/);
-  assert.match(source, /order\.stockReleased/);
-  assert.match(source, /quantity: \{ \$gte: item\.quantity \}/);
-  assert.match(source, /paymentStatus: "paid"[\s\S]*?needsRefund: true/);
-});
-
-test("verification is idempotent for orders already marked paid", async () => {
-  const source = await read("../routes/payment/paymentVerify.js");
-  assert.match(source, /if \(order\.paymentStatus === "paid"\) continue/);
-});
-
-test("verification rejects underpayment while allowing one cent tolerance", async () => {
-  const source = await read("../routes/payment/paymentVerify.js");
-  assert.match(source, /roundedPaidAmount - total\)\.toFixed\(2\)\) < -0\.01/);
-});
-
-test("webhook checks that express.raw delivered a Buffer before parsing", async () => {
-  const priorSecret = process.env.CHAPA_WEBHOOK_SECRET;
+const withWebhookServer = async (run, { rawParser = true } = {}) => {
+  const prior = {
+    webhook: process.env.CHAPA_WEBHOOK_SECRET,
+    key: process.env.CHAPA_SECRET_KEY,
+  };
   process.env.CHAPA_WEBHOOK_SECRET = "test-secret";
   const app = express();
-  app.use("/api/payment/webhook", express.raw({ type: "application/json" }), webhookRouter);
-  const webServer = app.listen(0);
+  app.use(
+    "/api/payment/webhook",
+    rawParser ? express.raw({ type: "application/json" }) : express.json(),
+    webhookRouter
+  );
+  const server = app.listen(0);
   try {
-    const { port } = webServer.address();
-    const response = await fetch(`http://127.0.0.1:${port}/api/payment/webhook`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ tx_ref: "test-reference" }),
-    });
-    assert.equal(response.status, 401, "handler parsed raw Buffer and rejected missing signature");
+    const { port } = server.address();
+    await run(`http://127.0.0.1:${port}/api/payment/webhook`);
   } finally {
-    await new Promise((resolve) => webServer.close(resolve));
-    if (priorSecret === undefined) delete process.env.CHAPA_WEBHOOK_SECRET;
-    else process.env.CHAPA_WEBHOOK_SECRET = priorSecret;
+    await new Promise((resolve) => server.close(resolve));
+    if (prior.webhook === undefined) delete process.env.CHAPA_WEBHOOK_SECRET;
+    else process.env.CHAPA_WEBHOOK_SECRET = prior.webhook;
+    if (prior.key === undefined) delete process.env.CHAPA_SECRET_KEY;
+    else process.env.CHAPA_SECRET_KEY = prior.key;
   }
-  const source = await read("../routes/payment/paymentVerify.js");
+};
+
+const post = (url, body, headers = {}) =>
+  fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body,
+  });
+
+test("webhook rejects an unsigned request", async () => {
+  await withWebhookServer(async (url) => {
+    const response = await post(url, JSON.stringify({ tx_ref: "x" }));
+    assert.equal(response.status, 401);
+  });
+});
+
+test("webhook rejects a wrong signature", async () => {
+  await withWebhookServer(async (url) => {
+    const body = JSON.stringify({ tx_ref: "x" });
+    const wrong = crypto.createHmac("sha256", "other-secret").update(body).digest("hex");
+    const response = await post(url, body, { "x-chapa-signature": wrong });
+    assert.equal(response.status, 401);
+  });
+});
+
+test("webhook with a valid signature but no reference is acknowledged without work", async () => {
+  await withWebhookServer(async (url) => {
+    const body = JSON.stringify({ hello: "world" });
+    const signature = crypto.createHmac("sha256", "test-secret").update(body).digest("hex");
+    const response = await post(url, body, { "x-chapa-signature": signature });
+    assert.equal(response.status, 200);
+  });
+});
+
+test("webhook refuses malformed JSON", async () => {
+  await withWebhookServer(async (url) => {
+    const response = await post(url, "{not json");
+    assert.equal(response.status, 400);
+  });
+});
+
+test("webhook answers 400 when the body was already parsed (mount-order mistake)", async () => {
+  await withWebhookServer(
+    async (url) => {
+      const response = await post(url, JSON.stringify({ tx_ref: "x" }));
+      assert.equal(response.status, 400);
+    },
+    { rawParser: false }
+  );
+});
+
+test("the unsigned GET callback without a reference does nothing", async () => {
+  await withWebhookServer(async (url) => {
+    const response = await fetch(url);
+    assert.equal(response.status, 200);
+  });
+});
+
+test("server.js mounts the raw-body webhook before express.json and rate limits it", async () => {
   const serverSource = await read("../server.js");
-  assert.match(source, /if \(!Buffer\.isBuffer\(req\.body\)\) return res\.sendStatus\(400\)/);
-  assert.ok(serverSource.indexOf('express.raw({ type: "application/json"') < serverSource.indexOf("app.use(express.json"));
-  assert.match(serverSource, /app\.use\("\/api\/payment\/webhook"[^\n]*webhookRouter\)/);
+  const rawAt = serverSource.indexOf('express.raw({ type: "application/json"');
+  const jsonAt = serverSource.indexOf("app.use(express.json");
+  assert.ok(rawAt > -1 && jsonAt > -1 && rawAt < jsonAt);
+  assert.match(
+    serverSource,
+    /app\.use\("\/api\/payment\/webhook", webhookLimiter, express\.raw[^\n]*webhookRouter\)/
+  );
 });

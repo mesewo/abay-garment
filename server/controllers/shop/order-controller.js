@@ -6,6 +6,8 @@ import StoreProduct from "../../models/StoreProduct.js";
 import User from "../../models/User.js";
 import BulkCart from "../../models/BulkCart.js";
 import ProductRequest from "../../models/ProductRequest.js";
+import { cancelUnpaidChapaOrdersForUser } from "../../helpers/order-stock.js";
+import { fromCents, sumToCents } from "../../helpers/payment-rules.js";
 
 const toPositiveInt = (value) => {
   const number = Number(value);
@@ -80,6 +82,8 @@ export const createOrder = async (req, res) => {
       ? await ProductRequest.findOne({ _id: requestId, requestedBy: userId, status: "approved", isBulk: true })
       : null;
     const isBulk = Boolean(bulkCart || normalCart?.isBulk || approvedBulkRequest);
+    // Anything that is not explicitly "cash" must be paid online.
+    const method = paymentMethod === "cash" ? "cash" : "chapa";
 
     if (!Array.isArray(cartItems) || cartItems.length === 0) {
       return res
@@ -97,6 +101,12 @@ export const createOrder = async (req, res) => {
       return res
         .status(400)
         .json({ success: false, message: "A complete delivery address is required." });
+    }
+
+    // Starting a new online checkout abandons the buyer's earlier unpaid ones,
+    // so their old reservations cannot block the items they want again.
+    if (method === "chapa") {
+      await cancelUnpaidChapaOrdersForUser(userId, "superseded");
     }
 
     // Rebuild every line from trusted database data. Client prices, titles and
@@ -178,15 +188,13 @@ export const createOrder = async (req, res) => {
         quantity: item.quantity,
       }));
 
-      const totalAmount = orderItems.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
+      const roundedTotalAmount = fromCents(
+        sumToCents(orderItems.map((item) => item.price * item.quantity))
       );
-      const roundedTotalAmount = Number(totalAmount.toFixed(2));
 
       const order = await Order.create({
         userId,
-        cartId: undefined,
+        cartId: normalCart?._id || bulkCart?._id,
         orderItems,
         addressInfo: {
           addressId: addressInfo.addressId,
@@ -197,7 +205,7 @@ export const createOrder = async (req, res) => {
           notes: addressInfo.notes,
         },
         totalAmount: roundedTotalAmount,
-        paymentMethod: paymentMethod === "chapa" ? "chapa" : "cash",
+        paymentMethod: method,
         paymentStatus: "pending",
         orderStatus: "pending",
         orderDate: new Date(),
@@ -205,7 +213,7 @@ export const createOrder = async (req, res) => {
         store: storeId,
         seller: sellerId,
         tx_ref,
-        ...(paymentMethod === "chapa" ? { expiresAt: new Date(Date.now() + 30 * 60 * 1000) } : {}),
+        ...(method === "chapa" ? { expiresAt: new Date(Date.now() + 30 * 60 * 1000) } : {}),
         reservedStock: items.map((item) => ({
           storeProductId: item.storeProductId,
           productId: item.productId,
@@ -219,9 +227,12 @@ export const createOrder = async (req, res) => {
       createdOrderIds.push(order._id);
     }
 
-    // Only delete a cart that actually belongs to the caller.
-    if (cartId) {
-      await Cart.deleteOne({ _id: cartId, userId });
+    // Online orders keep the cart until the payment is confirmed (the verify
+    // step clears it), so an abandoned payment does not lose the buyer's cart.
+    // Cash orders have nothing left to wait for.
+    if (method === "cash") {
+      if (normalCart) await Cart.deleteOne({ _id: normalCart._id, userId });
+      if (bulkCart) await BulkCart.deleteOne({ _id: bulkCart._id, userId });
     }
 
     return res.status(201).json({

@@ -114,7 +114,16 @@ const paymentLimiter = rateLimit({
   message: { success: false, message: "Too many payment attempts. Please try again later." },
 });
 
-app.use("/api/payment/webhook", express.raw({ type: "application/json", limit: "1mb" }), webhookRouter);
+// Generous limit: Chapa's servers share a few IPs, but the unsigned GET callback
+// must not be an open door to hammer Chapa's verify API through us.
+const webhookLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use("/api/payment/webhook", webhookLimiter, express.raw({ type: "application/json", limit: "1mb" }), webhookRouter);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (req, res) =>

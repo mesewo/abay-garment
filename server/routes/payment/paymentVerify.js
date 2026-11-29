@@ -3,11 +3,128 @@ import express from "express";
 import axios from "axios";
 import mongoose from "mongoose";
 import Order from "../../models/Order.js";
+import Cart from "../../models/Cart.js";
+import BulkCart from "../../models/BulkCart.js";
 import { requireAuth } from "../../middleware/auth.js";
-import StoreProduct from "../../models/StoreProduct.js";
-import Product from "../../models/Product.js";
+import { releaseOrderStock, reserveOrderStock } from "../../helpers/order-stock.js";
+import {
+  fromCents,
+  isAmountSufficient,
+  isTransientError,
+  planPaidOrder,
+  sumToCents,
+} from "../../helpers/payment-rules.js";
 
 const router = express.Router();
+
+const PAID_FIELDS = (reference, now) => ({
+  paymentStatus: "paid",
+  paymentId: reference,
+  paymentPaidAt: now,
+});
+
+/**
+ * Records one paid order. Returns "confirmed" or "refund".
+ * Every step is a conditional update, so running it twice (user + webhook at
+ * the same time) is harmless.
+ */
+const settlePaidOrder = async (order, reference, now) => {
+  // Happy path in ONE atomic update: still pending, stock still held.
+  const direct = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      paymentStatus: { $ne: "paid" },
+      orderStatus: "pending",
+      stockReleased: { $ne: true },
+    },
+    {
+      $set: {
+        ...PAID_FIELDS(reference, now),
+        orderStatus: "confirmed",
+        orderUpdateDate: now,
+        needsRefund: false,
+      },
+    },
+    { new: true }
+  );
+  if (direct) return "confirmed";
+
+  // Anything else: claim the payment, and keep the state the order had at that
+  // exact moment (not the copy we loaded earlier, which may be stale).
+  const before = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: { $ne: "paid" } },
+    { $set: PAID_FIELDS(reference, now) },
+    { new: false }
+  );
+
+  if (!before) {
+    // Someone else already recorded it. Repair a half-finished confirmation.
+    const current = await Order.findById(order._id).select(
+      "orderStatus stockReleased needsRefund"
+    );
+    if (current?.orderStatus === "pending" && !current.stockReleased) {
+      await Order.updateOne(
+        { _id: order._id, orderStatus: "pending", paymentStatus: "paid" },
+        { $set: { orderStatus: "confirmed", orderUpdateDate: now } }
+      );
+    }
+    return current?.needsRefund ? "refund" : "confirmed";
+  }
+
+  const plan = planPaidOrder(before);
+
+  if (plan.action === "confirm") {
+    await Order.updateOne(
+      { _id: order._id },
+      { $set: { orderStatus: "confirmed", orderUpdateDate: now, needsRefund: false } }
+    );
+    return "confirmed";
+  }
+
+  if (plan.action === "reserve_and_confirm") {
+    if (await reserveOrderStock(before)) {
+      await Order.updateOne(
+        { _id: order._id },
+        {
+          $set: {
+            orderStatus: "confirmed",
+            stockReleased: false,
+            needsRefund: false,
+            orderUpdateDate: now,
+          },
+          $unset: { cancelReason: "" },
+        }
+      );
+      return "confirmed";
+    }
+    await Order.updateOne(
+      { _id: order._id },
+      {
+        $set: {
+          orderStatus: "cancelled",
+          cancelReason: "out_of_stock",
+          needsRefund: true,
+          orderUpdateDate: now,
+        },
+      }
+    );
+    console.error(
+      `Chapa payment ${reference} (order ${order._id}) is paid but stock could not be re-reserved. Refund required.`
+    );
+    return "refund";
+  }
+
+  if (plan.action === "refund") {
+    await Order.updateOne({ _id: order._id }, { $set: { needsRefund: true } });
+    await releaseOrderStock(before, { includePaid: true });
+    console.error(
+      `Chapa payment ${reference} (order ${order._id}) is paid but the order was ${before.orderStatus}. Refund required.`
+    );
+    return "refund";
+  }
+
+  return "confirmed"; // keep: the order already moved on
+};
 
 export const verifyChapaPayment = async (reference) => {
   if (!process.env.CHAPA_SECRET_KEY) throw new Error("Payment provider is not configured");
@@ -22,71 +139,69 @@ export const verifyChapaPayment = async (reference) => {
 
   const orders = await Order.find({ tx_ref: reference });
   if (!orders.length) return { ok: false, status: 404, error: "Order not found" };
-  const paidAmount = Number(data.data.amount);
-  const roundedPaidAmount = Number(paidAmount.toFixed(2));
-  const currency = String(data.data.currency || "").toUpperCase();
-  const total = Number(orders.reduce((sum, order) => sum + Number(order.totalAmount), 0).toFixed(2));
-  if (!Number.isFinite(paidAmount) || !Number.isFinite(total) || Number((roundedPaidAmount - total).toFixed(2)) < -0.01) {
+
+  const totalCents = sumToCents(orders.map((order) => order.totalAmount));
+  if (!isAmountSufficient(data.data.amount, totalCents)) {
     return { ok: false, status: 400, error: "Paid amount does not match the order total" };
   }
-  if (currency !== "ETB") return { ok: false, status: 400, error: "Payment currency must be ETB" };
+  if (String(data.data.currency || "").toUpperCase() !== "ETB") {
+    return { ok: false, status: 400, error: "Payment currency must be ETB" };
+  }
 
   const now = new Date();
+  const refundOrderIds = [];
+  const confirmedOrders = [];
   for (const order of orders) {
-    if (order.paymentStatus === "paid") continue;
-    const claimed = await Order.updateOne(
-      { _id: order._id, paymentStatus: { $ne: "paid" } },
-      { $set: { paymentStatus: "paid", paymentId: reference, paymentPaidAt: now } }
-    );
-    if (!claimed.modifiedCount) continue;
-    const expired = order.expiresAt && order.expiresAt <= now;
-    const eligible = order.orderStatus === "pending" && !expired && !order.stockReleased;
-    if (eligible) {
-      await Order.updateOne({ _id: order._id }, { $set: { orderStatus: "confirmed", orderUpdateDate: now, needsRefund: false } });
-      continue;
-    }
-
-    let reserved = true;
-    const decremented = [];
-    if (order.stockReleased) {
-      for (const item of order.reservedStock || []) {
-        const updated = await StoreProduct.updateOne({ _id: item.storeProductId, quantity: { $gte: item.quantity } }, { $inc: { quantity: -item.quantity } });
-        if (!updated.modifiedCount) { reserved = false; break; }
-        decremented.push(item);
-      }
-      if (!reserved) {
-        for (const item of decremented) {
-          await StoreProduct.updateOne({ _id: item.storeProductId }, { $inc: { quantity: item.quantity } });
-        }
-      } else {
-        for (const item of decremented) await Product.updateOne({ _id: item.productId }, { $inc: { soldCount: item.quantity } });
-      }
-    }
-    if (reserved) {
-      await Order.updateOne({ _id: order._id }, { $set: { orderStatus: "confirmed", orderUpdateDate: now, stockReleased: false, needsRefund: false } });
-    } else {
-      await Order.updateOne({ _id: order._id }, { $set: { needsRefund: true } });
-      console.error(`Chapa payment ${reference} is paid but stock could not be re-reserved; refund required.`);
-    }
+    const outcome = await settlePaidOrder(order, reference, now);
+    if (outcome === "refund") refundOrderIds.push(order._id);
+    else confirmedOrders.push(order);
   }
-  const updatedOrders = await Order.find({ tx_ref: reference }).select("_id paymentStatus");
-  return { ok: true, orderIds: updatedOrders.map((order) => order._id) };
+
+  // The cart is only emptied once the money is really in.
+  try {
+    const userIds = [...new Set(confirmedOrders.map((order) => String(order.userId)))];
+    const cartIds = confirmedOrders.map((order) => order.cartId).filter(Boolean);
+    if (cartIds.length) {
+      await Cart.deleteMany({ _id: { $in: cartIds }, userId: { $in: userIds } });
+      await BulkCart.deleteMany({ _id: { $in: cartIds }, userId: { $in: userIds } });
+    }
+  } catch (error) {
+    console.error("Could not clear the cart after payment:", error.message);
+  }
+
+  return {
+    ok: true,
+    orderIds: orders.map((order) => order._id),
+    refundOrderIds,
+    paidAmount: fromCents(totalCents),
+  };
 };
 
 router.post("/verify", requireAuth, async (req, res) => {
-  const { reference, orderId } = req.body;
-  if (!reference && !orderId) {
+  const { reference, orderId, latest } = req.body;
+  if (!reference && !orderId && latest !== true) {
     return res.status(400).json({ error: "Missing transaction reference or order ID" });
   }
-  if (!reference && !mongoose.isValidObjectId(orderId)) {
+  if (reference !== undefined && typeof reference !== "string") {
+    return res.status(400).json({ error: "Invalid transaction reference" });
+  }
+  if (!reference && !latest && !mongoose.isValidObjectId(orderId)) {
     return res.status(400).json({ error: "Invalid order ID" });
   }
   if (!process.env.CHAPA_SECRET_KEY) {
     return res.status(500).json({ error: "Payment provider is not configured" });
   }
   try {
-    const verificationReference =
-      reference || (await Order.findById(orderId))?.tx_ref;
+    const lookup = reference
+      ? null
+      : latest === true
+        ? await Order.findOne({
+            userId: req.user.id,
+            paymentMethod: "chapa",
+            tx_ref: { $type: "string", $ne: "" },
+          }).sort({ createdAt: -1 })
+        : await Order.findById(String(orderId));
+    const verificationReference = reference || lookup?.tx_ref;
     if (!verificationReference) {
       return res.status(404).json({ error: "Order or transaction reference not found" });
     }
@@ -96,48 +211,88 @@ router.post("/verify", requireAuth, async (req, res) => {
     const isOwner = orders.every((order) => String(order.userId) === req.user.id);
     const isStaff = ["admin", "accountant"].includes(req.user.role);
     if (!isOwner && !isStaff) return res.status(403).json({ error: "You cannot verify this payment" });
+
     const result = await verifyChapaPayment(verificationReference);
     if (!result.ok) return res.status(result.status).json({ error: result.error });
-    return res.json({ success: true, message: "Payment verified and orders updated", orderIds: result.orderIds, orderId: result.orderIds[0] });
+    return res.json({
+      success: true,
+      message: result.refundOrderIds.length
+        ? "Payment received, but some items could not be reserved. A refund will be processed."
+        : "Payment verified and orders updated",
+      orderIds: result.orderIds,
+      orderId: result.orderIds[0],
+      refundOrderIds: result.refundOrderIds,
+    });
   } catch (error) {
     console.error("Payment verification error:", error.response?.data || error.message);
+    // Chapa answers 4xx when the payment does not exist or is not finished yet.
+    if (error.response && error.response.status >= 400 && error.response.status < 500) {
+      return res.status(400).json({ error: "This payment was not found or is not completed yet." });
+    }
     return res.status(500).json({ error: "Server error verifying payment" });
   }
 });
 
+const signatureMatches = (provided, expected) => {
+  const left = Buffer.from(String(provided));
+  const right = Buffer.from(expected);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
+
+// Chapa calls this when a payment finishes. We never trust the payload: we
+// only read the reference and ask Chapa directly.
+const confirmFromWebhook = async (reference, res) => {
+  try {
+    await verifyChapaPayment(reference);
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error(
+      `Chapa webhook verification error for ${reference}:`,
+      error.response?.data || error.message
+    );
+    // 5xx makes Chapa retry later (network/database trouble). A 4xx from Chapa
+    // (unknown reference) will never succeed, so acknowledge it.
+    return res.sendStatus(isTransientError(error) ? 500 : 200);
+  }
+};
+
 export const webhookRouter = express.Router();
 webhookRouter.post("/", async (req, res) => {
-  const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from("");
   if (!Buffer.isBuffer(req.body)) return res.sendStatus(400);
   const secret = process.env.CHAPA_WEBHOOK_SECRET || process.env.CHAPA_SECRET_KEY;
   if (!secret) return res.sendStatus(500);
+
   let payload;
-  try { payload = JSON.parse(rawBody.toString("utf8")); } catch { return res.sendStatus(400); }
+  try {
+    payload = JSON.parse(req.body.toString("utf8"));
+  } catch {
+    return res.sendStatus(400);
+  }
 
   const signatures = [req.get("x-chapa-signature"), req.get("chapa-signature")].filter(Boolean);
-  const payloadDigest = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+  const payloadDigest = crypto.createHmac("sha256", secret).update(req.body).digest("hex");
   const secretDigest = crypto.createHmac("sha256", secret).update(secret).digest("hex");
-  const matches = (provided, expected) => {
-    const left = Buffer.from(provided);
-    const right = Buffer.from(expected);
-    return left.length === right.length && crypto.timingSafeEqual(left, right);
-  };
-  if (!signatures.some((signature) => matches(signature, payloadDigest) || matches(signature, secretDigest))) {
+  if (
+    !signatures.some(
+      (signature) =>
+        signatureMatches(signature, payloadDigest) || signatureMatches(signature, secretDigest)
+    )
+  ) {
     return res.sendStatus(401);
   }
-  const reference = payload.tx_ref || payload.data?.tx_ref || payload.reference || payload.data?.reference;
-  if (!reference) return res.sendStatus(200);
-  try { await verifyChapaPayment(reference); return res.sendStatus(200); }
-  catch (error) { console.error(`Chapa webhook verification error for ${reference}:`, error.response?.data || error.message); return res.sendStatus(200); }
+
+  const reference =
+    payload.tx_ref || payload.data?.tx_ref || payload.reference || payload.data?.reference;
+  if (!reference || typeof reference !== "string") return res.sendStatus(200);
+  return confirmFromWebhook(reference, res);
 });
 
+// Chapa's callback_url is a plain GET with ?trx_ref=...; it carries no
+// signature, but it is harmless because we re-verify with Chapa.
 webhookRouter.get("/", async (req, res) => {
   const reference = req.query.trx_ref || req.query.tx_ref;
-  if (reference) {
-    try { await verifyChapaPayment(String(reference)); }
-    catch (error) { console.error(`Chapa webhook verification error for ${reference}:`, error.response?.data || error.message); }
-  }
-  return res.sendStatus(200);
+  if (!reference || typeof reference !== "string") return res.sendStatus(200);
+  return confirmFromWebhook(reference, res);
 });
 
 export default router;

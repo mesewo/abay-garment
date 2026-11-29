@@ -21,6 +21,8 @@ const orderSchema = new mongoose.Schema({
   }],
   stockReleased: { type: Boolean, default: false },
   needsRefund: { type: Boolean, default: false },
+  // Why the order was cancelled: "expired" | "superseded" (system) or the role that did it.
+  cancelReason: { type: String },
   expiresAt: { type: Date },
   storekeeper: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   store: {
@@ -53,6 +55,10 @@ const orderSchema = new mongoose.Schema({
 }, {
   timestamps: true,
 });
+
+// Expiry sweep and "cancel my earlier unpaid checkout" lookups.
+orderSchema.index({ paymentMethod: 1, paymentStatus: 1, orderStatus: 1, expiresAt: 1 });
+orderSchema.index({ userId: 1, paymentMethod: 1, paymentStatus: 1, orderStatus: 1 });
 
 // Prevent OverwriteModelError in dev
 const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);

@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
+import ErrorBoundary from "./components/common/error-boundary.jsx";
 import "./index.css";
 import { BrowserRouter } from "react-router-dom";
 import { Provider } from "react-redux";
@@ -22,7 +23,9 @@ const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const app = (
   <BrowserRouter>
     <Provider store={store}>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
       <Toaster />
     </Provider>
   </BrowserRouter>

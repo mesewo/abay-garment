@@ -9,6 +9,6 @@ test("includes the order transaction reference in Chapa's return URL", () => {
 
   assert.equal(result.origin, "http://localhost:5173");
   assert.equal(result.pathname, "/shop/payment-success");
-  assert.equal(result.searchParams.get("from"), "chapa");
+  assert.deepEqual([...result.searchParams.keys()], ["tx_ref"]);
   assert.equal(result.searchParams.get("tx_ref"), "order_test-reference");
 });

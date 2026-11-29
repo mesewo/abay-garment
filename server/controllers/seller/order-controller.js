@@ -1,5 +1,5 @@
 import Order from "../../models/Order.js";
-import { releaseOrderStock } from "../../helpers/order-stock.js";
+import { changeOrderStatus } from "../../helpers/order-status.js";
 
 const SELLER_ALLOWED_STATUSES = [
   "inProcess",
@@ -67,15 +67,15 @@ export const updateOrderStatusForSeller = async (req, res) => {
         .json({ success: false, message: "This order does not belong to you." });
     }
 
-    order.orderStatus = orderStatus;
-    order.orderUpdateDate = new Date();
-    await order.save();
-    if (["cancelled", "rejected"].includes(orderStatus)) await releaseOrderStock(order);
+    const result = await changeOrderStatus(order, orderStatus, "seller");
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.message });
+    }
 
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully!",
-      data: order,
+      data: result.order,
     });
   } catch (error) {
     console.error("Seller order update error:", error);

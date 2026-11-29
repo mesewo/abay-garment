@@ -137,6 +137,11 @@ export default function AccountantTransactions() {
                     <TableCell className="capitalize">{order.type}</TableCell>
                     <TableCell>
                       <Badge>{order.orderStatus}</Badge>
+                      {order.needsRefund && (
+                        <Badge variant="destructive" className="ml-1">
+                          Refund needed
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell>{formatCurrency(order.totalAmount)}</TableCell>
                     <TableCell>{formatDate(order.paymentPaidAt || order.createdAt)}</TableCell>

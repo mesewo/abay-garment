@@ -1,5 +1,5 @@
 import Order from "../../models/Order.js";
-import { releaseOrderStock } from "../../helpers/order-stock.js";
+import { changeOrderStatus } from "../../helpers/order-status.js";
 
 export const getAllOrdersOfAllUsers = async (req, res) => {
   try {
@@ -74,10 +74,10 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    order.orderStatus = orderStatus;
-    order.orderUpdateDate = new Date();
-    await order.save();
-    if (["cancelled", "rejected"].includes(orderStatus)) await releaseOrderStock(order);
+    const result = await changeOrderStatus(order, orderStatus, "factman");
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.message });
+    }
 
     res.status(200).json({
       success: true,

@@ -17,6 +17,7 @@ router.get("/", requireRole(...STAFF_ROLES), async (req, res) => {
     return res.json({
       orderId: order._id,
       paid: order.paymentStatus === "paid",
+      cancelled: ["cancelled", "rejected"].includes(order.orderStatus),
       items: order.orderItems,
       isQRVerified: order.isQRVerified,
       paidAt: order.paymentPaidAt,
@@ -41,6 +42,13 @@ router.post("/verify", requireRole(...STAFF_ROLES), async (req, res) => {
       return res
         .status(400)
         .json({ error: "This order has not been paid for yet" });
+    }
+
+    // A cancelled or rejected order is waiting for a refund: never hand over goods.
+    if (["cancelled", "rejected"].includes(order.orderStatus)) {
+      return res
+        .status(409)
+        .json({ error: "This order was cancelled. Do not hand over the items." });
     }
 
     if (order.isQRVerified) {
