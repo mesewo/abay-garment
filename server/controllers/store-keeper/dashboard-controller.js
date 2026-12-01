@@ -48,7 +48,9 @@ export const getRecentProductRequests = async (req, res) => {
     const requests = await ProductRequest.find()
       .sort({ createdAt: -1 })
       .limit(5)
-      .populate("product seller store")
+      .populate("product")
+      .populate("seller", "userName email")
+      .populate("store")
       .lean();
     res.status(200).json({ success: true, data: requests });
   } catch (e) {

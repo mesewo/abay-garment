@@ -1,5 +1,7 @@
 import Product from "../../models/Product.js";
 import StoreProduct from "../../models/StoreProduct.js";
+import Store from "../../models/Store.js";
+import mongoose from "mongoose";
 
 export const getSellerProducts = async (req, res) => {
   try {
@@ -29,23 +31,36 @@ export const addSellerProduct = async (req, res) => {
     if (!req.user || !req.user.id) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
-    // 1. Create the product
-    const productData = { ...req.body, seller: req.user.id };
-    const product = new Product(productData);
-    await product.save();
-
-    // 2. Create the StoreProduct entry
     const { storeId, quantity } = req.body;
-    if (!storeId || !quantity) {
+    if (!mongoose.Types.ObjectId.isValid(storeId)) {
+      return res.status(400).json({ success: false, message: "A valid storeId is required" });
+    }
+    if (!Number.isInteger(quantity) || quantity <= 0) {
       return res.status(400).json({ success: false, message: "storeId and quantity are required" });
     }
-    const storeProduct = new StoreProduct({
-      product: product._id,
-      store: storeId,
-      seller: req.user.id, // <-- Add seller here
-      quantity,
-    });
-    await storeProduct.save();
+    const store = await Store.findById(storeId);
+    if (!store) return res.status(404).json({ success: false, message: "Store not found" });
+    if (!store.assignedSellers.some((sellerId) => String(sellerId) === String(req.user.id))) {
+      return res.status(403).json({ success: false, message: "Seller is not assigned to this store" });
+    }
+
+    const editableFields = ["title", "description", "image", "category", "brand", "price", "salePrice"];
+    const productData = Object.fromEntries(
+      editableFields.filter((field) => Object.hasOwn(req.body, field)).map((field) => [field, req.body[field]])
+    );
+    const product = new Product({ ...productData, seller: req.user.id, totalStock: 0 });
+    await product.save();
+    try {
+      await StoreProduct.create({
+        product: product._id,
+        store: storeId,
+        seller: req.user.id,
+        quantity,
+      });
+    } catch (error) {
+      await Product.deleteOne({ _id: product._id });
+      throw error;
+    }
 
     res.status(201).json({ success: true, data: product });
   } catch (error) {

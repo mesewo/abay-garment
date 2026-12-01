@@ -70,12 +70,12 @@ export const getSellerDashboardStats = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(5)
       .select("_id userId orderItems totalAmount orderStatus createdAt")
-      .populate("userId", "name")
+      .populate("userId", "userName")
       .lean();
 
     const formattedRecentOrders = recentOrders.map(order => ({
       _id: order._id,
-      customerName: order.userId?.name || "N/A",
+      customerName: order.userId?.userName || "N/A",
       itemCount: order.orderItems.length,
       totalAmount: order.totalAmount,
       status: order.orderStatus,
