@@ -236,9 +236,9 @@ export const getAllRequests = async (req, res) => {
   try {
     const requests = await ProductRequest.find()
       .populate("product")
-      .populate("seller")
+      .populate("seller", "userName email")
       .populate("store")
-      .populate("requestedBy")
+      .populate("requestedBy", "userName email");
     res.json({ success: true, requests });
   } catch (err) {
     res.status(500).json({ success: false, message: "Server error" });

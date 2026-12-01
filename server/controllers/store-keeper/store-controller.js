@@ -41,6 +41,9 @@ export const updateStoreSellers = async (req, res) => {
   try {
     const store = await Store.findById(storeId);
     if (!store) return res.status(404).json({ success: false, message: "Store not found" });
+    if (String(store.createdBy) !== String(req.user.id)) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
 
     // Find previous sellers
     const prevSellers = store.assignedSellers.map(id => id.toString());
@@ -121,12 +124,17 @@ export const getStoreById = async (req, res) => {
 // Update a store by ID
 export const updateStore = async (req, res) => {
   try {
-    const updatedStore = await Store.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!updatedStore) return res.status(404).json({ message: 'Store not found' });
-    res.status(200).json(updatedStore);
+    const store = await Store.findById(req.params.id);
+    if (!store) return res.status(404).json({ message: 'Store not found' });
+    if (String(store.createdBy) !== String(req.user.id)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    const editableFields = ['name', 'location', 'description', 'image'];
+    for (const field of editableFields) {
+      if (Object.hasOwn(req.body, field)) store[field] = req.body[field];
+    }
+    await store.save();
+    res.status(200).json(store);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -135,8 +143,12 @@ export const updateStore = async (req, res) => {
 // Delete a store by ID
 export const deleteStore = async (req, res) => {
   try {
-    const deletedStore = await Store.findByIdAndDelete(req.params.id);
-    if (!deletedStore) return res.status(404).json({ message: 'Store not found' });
+    const store = await Store.findById(req.params.id);
+    if (!store) return res.status(404).json({ message: 'Store not found' });
+    if (String(store.createdBy) !== String(req.user.id)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    await store.deleteOne();
     res.status(200).json({ message: 'Store deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });

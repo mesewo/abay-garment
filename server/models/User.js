@@ -83,8 +83,8 @@ const UserSchema = new mongoose.Schema(
     },
     sellerProfile: {
       storeName: String,
-      taxId: String,
-      bankAccount: String,
+      taxId: { type: String, select: false },
+      bankAccount: { type: String, select: false },
     },
     lastLogin: {
       type: Date,

@@ -6,7 +6,7 @@ export const getFeedbackDetails = async (req, res) => {
     const { id } = req.params;
 
     const feedback = await Feedback.findById(id)
-      .populate("user", "name email")
+      .populate("user", "userName email")
       .populate("product", "title");
 
     if (!feedback) {
@@ -33,7 +33,7 @@ export const getFeedbackDetails = async (req, res) => {
 export const getAllFeedback = async (req, res) => {
   try {
     const feedback = await Feedback.find({})
-      .populate("user", "name email")
+      .populate("user", "userName email")
       .populate("product", "title");
 
     res.status(200).json({ success: true, data: feedback });
