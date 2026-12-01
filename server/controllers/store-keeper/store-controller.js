@@ -1,26 +1,54 @@
 // controllers/storeController.js
+import mongoose from 'mongoose';
 import Store from '../../models/Store.js';
 import User from '../../models/User.js';
+
+const resolveAssignedSellers = async (assignedSellers) => {
+  if (
+    !Array.isArray(assignedSellers) ||
+    assignedSellers.some((id) => typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id))
+  ) {
+    return { error: 'assignedSellers must be an array of valid user IDs.' };
+  }
+
+  const uniqueIds = [...new Set(assignedSellers.map((id) => id.toLowerCase()))];
+  const sellers = await User.find({
+    _id: { $in: uniqueIds },
+    role: 'seller',
+  }).select('_id');
+
+  if (sellers.length !== uniqueIds.length) {
+    return { error: 'Every assigned user must be an existing seller.' };
+  }
+
+  return { sellerIds: sellers.map((seller) => seller._id) };
+};
+
 // Create a new store
 export const createStore = async (req, res) => {
   const { name, location, description, assignedSellers, image } = req.body;
 
   try {
+    const sellerResult = await resolveAssignedSellers(assignedSellers);
+    if (sellerResult.error) {
+      return res.status(400).json({ success: false, message: sellerResult.error });
+    }
+
     const store = new Store({
       name,
       location,
       description,
       image, // <-- add this line
       createdBy: req.user.id,
-      assignedSellers,
+      assignedSellers: sellerResult.sellerIds,
     });
 
     await store.save();
 
     // Update each assigned seller's store field
-    if (Array.isArray(assignedSellers)) {
+    if (sellerResult.sellerIds.length > 0) {
       await User.updateMany(
-        { _id: { $in: assignedSellers } },
+        { _id: { $in: sellerResult.sellerIds }, role: 'seller' },
         { $set: { store: store._id } }
       );
     }
@@ -45,21 +73,29 @@ export const updateStoreSellers = async (req, res) => {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
+    const sellerResult = await resolveAssignedSellers(assignedSellers);
+    if (sellerResult.error) {
+      return res.status(400).json({ success: false, message: sellerResult.error });
+    }
+
     // Find previous sellers
-    const prevSellers = store.assignedSellers.map(id => id.toString());
+    const prevSellers = (store.assignedSellers || []).map(id => id.toString());
 
     // Update assigned sellers in store
-    store.assignedSellers = assignedSellers;
+    store.assignedSellers = sellerResult.sellerIds;
     await store.save();
 
     // Set store field for newly assigned sellers
-    await User.updateMany(
-      { _id: { $in: assignedSellers } },
-      { $set: { store: store._id } }
-    );
+    if (sellerResult.sellerIds.length > 0) {
+      await User.updateMany(
+        { _id: { $in: sellerResult.sellerIds }, role: 'seller' },
+        { $set: { store: store._id } }
+      );
+    }
 
     // Remove store field from users no longer assigned
-    const removedSellers = prevSellers.filter(id => !assignedSellers.includes(id));
+    const assignedSellerIds = sellerResult.sellerIds.map((id) => id.toString());
+    const removedSellers = prevSellers.filter(id => !assignedSellerIds.includes(id));
     if (removedSellers.length > 0) {
       await User.updateMany(
         { _id: { $in: removedSellers }, store: store._id },
