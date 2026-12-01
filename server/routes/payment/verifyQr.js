@@ -38,6 +38,13 @@ router.post("/verify", requireRole(...STAFF_ROLES), async (req, res) => {
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ error: "Order not found" });
 
+    if (
+      req.user.role === "seller" &&
+      String(order.seller) !== req.user.id
+    ) {
+      return res.status(403).json({ error: "This order does not belong to you." });
+    }
+
     if (order.paymentStatus !== "paid") {
       return res
         .status(400)

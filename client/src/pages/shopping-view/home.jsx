@@ -65,6 +65,11 @@ function ShoppingHome() {
         toast({
           title: "Product is added to cart",
         });
+      } else {
+        toast({
+          title: data?.payload?.message || "Could not add to cart",
+          variant: "destructive",
+        });
       }
     });
   }

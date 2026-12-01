@@ -6,39 +6,25 @@ import { useToast } from "../ui/use-toast";
 
 function UserCartItemsContent({ cartItem }) {
   const { user } = useSelector((state) => state.auth);
-  const { cartItems } = useSelector((state) => state.shopCart);
-  const { productList } = useSelector((state) => state.shopProducts);
   const dispatch = useDispatch();
   const { toast } = useToast();
 
+  const available =
+    typeof cartItem?.availableStock === "number" ? cartItem.availableStock : null;
+  const outOfStock = available === 0;
+  const overStock = available !== null && cartItem?.quantity > available;
+  const atLimit = available !== null && cartItem?.quantity >= available;
+
   function handleUpdateQuantity(getCartItem, typeOfAction) {
-    if (typeOfAction == "plus") {
-      let getCartItems = cartItems.items || [];
-
-      if (getCartItems.length) {
-        const indexOfCurrentCartItem = getCartItems.findIndex(
-          (item) => item.productId === getCartItem?.productId
-        );
-
-        const getCurrentProductIndex = productList.findIndex(
-          (product) => product._id === getCartItem?.productId
-        );
-        const getTotalStock = productList[getCurrentProductIndex].totalStock;
-
-        console.log(getCurrentProductIndex, getTotalStock, "getTotalStock");
-
-        if (indexOfCurrentCartItem > -1) {
-          const getQuantity = getCartItems[indexOfCurrentCartItem].quantity;
-          if (getQuantity + 1 > getTotalStock) {
-            toast({
-              title: `Only ${getQuantity} quantity can be added for this item`,
-              variant: "destructive",
-            });
-
-            return;
-          }
-        }
-      }
+    if (typeOfAction === "plus" && atLimit) {
+      toast({
+        title:
+          available === 0
+            ? "This item is out of stock"
+            : `Only ${available} available for this item`,
+        variant: "destructive",
+      });
+      return;
     }
 
     dispatch(
@@ -51,11 +37,14 @@ function UserCartItemsContent({ cartItem }) {
             : getCartItem?.quantity - 1,
       })
     ).then((data) => {
-      if (data?.payload?.success) {
-        toast({
-          title: "Cart item is updated successfully",
-        });
-      }
+      if (data?.payload?.success) return;
+      toast({
+        title:
+          data?.payload?.message ||
+          data?.error?.message ||
+          "Could not update the cart",
+        variant: "destructive",
+      });
     });
   }
 
@@ -66,6 +55,14 @@ function UserCartItemsContent({ cartItem }) {
       if (data?.payload?.success) {
         toast({
           title: "Cart item is deleted successfully",
+        });
+      } else {
+        toast({
+          title:
+            data?.payload?.message ||
+            data?.error?.message ||
+            "Could not remove the item",
+          variant: "destructive",
         });
       }
     });
@@ -85,7 +82,7 @@ function UserCartItemsContent({ cartItem }) {
             variant="outline"
             className="h-8 w-8 rounded-full"
             size="icon"
-            disabled={cartItem?.quantity === 1}
+            disabled={cartItem?.quantity <= 1}
             onClick={() => handleUpdateQuantity(cartItem, "minus")}
           >
             <Minus className="w-4 h-4" />
@@ -96,12 +93,24 @@ function UserCartItemsContent({ cartItem }) {
             variant="outline"
             className="h-8 w-8 rounded-full"
             size="icon"
+            disabled={atLimit}
             onClick={() => handleUpdateQuantity(cartItem, "plus")}
           >
             <Plus className="w-4 h-4" />
-            <span className="sr-only">Decrease</span>
+            <span className="sr-only">Increase</span>
           </Button>
         </div>
+        {outOfStock ? (
+          <p className="mt-1 text-xs text-red-600">
+            Out of stock - remove this item to check out
+          </p>
+        ) : overStock ? (
+          <p className="mt-1 text-xs text-red-600">
+            Only {available} left - lower the quantity to check out
+          </p>
+        ) : available !== null && available <= 5 ? (
+          <p className="mt-1 text-xs text-amber-600">Only {available} left</p>
+        ) : null}
       </div>
       <div className="flex flex-col items-end">
         <p className="font-semibold">

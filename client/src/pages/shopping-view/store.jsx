@@ -111,6 +111,11 @@ function StorePage() {
       if (data?.payload?.success) {
         dispatch(fetchCartItems(user.id));
         toast({ title: "Product is added to cart" });
+      } else {
+        toast({
+          title: data?.payload?.message || "Could not add to cart",
+          variant: "destructive",
+        });
       }
     });
   }

@@ -50,6 +50,19 @@ export default function ShoppingCheckout() {
       });
     }
 
+    const unavailable = cartItems.items.find(
+      (item) =>
+        typeof item.availableStock === "number" &&
+        item.quantity > item.availableStock
+    );
+    if (unavailable) {
+      return toast({
+        title: `${unavailable.title}: only ${unavailable.availableStock} available`,
+        description: "Update your cart before paying.",
+        variant: "destructive",
+      });
+    }
+
     setIsSubmitting(true);
 
     try {

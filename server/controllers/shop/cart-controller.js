@@ -1,20 +1,53 @@
 import Cart from "../../models/Cart.js";
 import StoreProduct from "../../models/StoreProduct.js";
 
-const serializeCart = (cart) => ({
+const CART_PRODUCT_SELECT = "image title price salePrice store seller";
+
+const serializeCart = (cart, stockByKey = new Map()) => ({
   ...cart._doc,
-  items: cart.items.map((item) => ({
-    productId: item.productId ? item.productId._id : null,
-    image: item.productId ? item.productId.image : null,
-    title: item.productId ? item.productId.title : "Product not found",
-    price: item.productId ? item.productId.price : null,
-    salePrice: item.productId ? item.productId.salePrice : null,
-    quantity: item.quantity,
-    storeId: item.storeId || (item.productId ? item.productId.store : null),
-    sellerId: item.sellerId || (item.productId ? item.productId.seller : null),
-  })),
+  items: cart.items.map((item) => {
+    const product = item.productId;
+    const productId = product?._id || product || null;
+    const storeId = item.storeId || product?.store || null;
+    return {
+      productId,
+      image: product?.image || null,
+      title: product?.title || "Product not found",
+      price: product?.price ?? null,
+      salePrice: product?.salePrice ?? null,
+      quantity: item.quantity,
+      storeId,
+      sellerId: item.sellerId || product?.seller || null,
+      availableStock: stockByKey.get(`${productId}:${storeId}`) ?? 0,
+    };
+  }),
   isBulk: cart.isBulk,
 });
+
+const loadStockByKey = async (cart) => {
+  const pairs = cart.items
+    .filter((item) => item.productId && item.storeId)
+    .map((item) => ({
+      product: item.productId._id || item.productId,
+      store: item.storeId,
+    }));
+  const stockByKey = new Map();
+  if (!pairs.length) return stockByKey;
+
+  const storeProducts = await StoreProduct.find({ $or: pairs }).select(
+    "product store quantity"
+  );
+  for (const storeProduct of storeProducts) {
+    stockByKey.set(
+      `${storeProduct.product}:${storeProduct.store}`,
+      Math.max(0, storeProduct.quantity || 0)
+    );
+  }
+  return stockByKey;
+};
+
+const buildCartResponse = async (cart) =>
+  serializeCart(cart, await loadStockByKey(cart));
 
 // Add to Cart
 export const addToCart = async (req, res) => {
@@ -110,7 +143,10 @@ export const addToCart = async (req, res) => {
     }
 
     await cart.save();
-    return res.status(200).json({ success: true, data: cart });
+    await cart.populate({ path: "items.productId", select: CART_PRODUCT_SELECT });
+    return res
+      .status(200)
+      .json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
     console.error("Add to cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
@@ -124,7 +160,7 @@ export const fetchCartItems = async (req, res) => {
 
     const cart = await Cart.findOne({ userId }).populate({
       path: "items.productId",
-      select: "image title price salePrice store seller",
+      select: CART_PRODUCT_SELECT,
     });
 
     if (!cart) {
@@ -137,7 +173,7 @@ export const fetchCartItems = async (req, res) => {
       await cart.save();
     }
 
-    return res.status(200).json({ success: true, data: serializeCart(cart) });
+    return res.status(200).json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
     console.error("Fetch cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
@@ -190,10 +226,10 @@ export const updateCartItemQty = async (req, res) => {
     await cart.save();
     await cart.populate({
       path: "items.productId",
-      select: "image title price salePrice store seller",
+      select: CART_PRODUCT_SELECT,
     });
 
-    return res.status(200).json({ success: true, data: serializeCart(cart) });
+    return res.status(200).json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
     console.error("Update cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
@@ -215,7 +251,7 @@ export const deleteCartItem = async (req, res) => {
 
     const cart = await Cart.findOne({ userId }).populate({
       path: "items.productId",
-      select: "image title price salePrice store seller",
+      select: CART_PRODUCT_SELECT,
     });
 
     if (!cart) {
@@ -229,10 +265,10 @@ export const deleteCartItem = async (req, res) => {
     await cart.save();
     await cart.populate({
       path: "items.productId",
-      select: "image title price salePrice store seller",
+      select: CART_PRODUCT_SELECT,
     });
 
-    return res.status(200).json({ success: true, data: serializeCart(cart) });
+    return res.status(200).json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
     console.error("Delete cart item error:", error);
     return res.status(500).json({ success: false, message: "Error" });

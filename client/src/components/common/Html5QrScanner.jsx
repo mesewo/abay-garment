@@ -1,8 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+function extractOrderId(text) {
+  const raw = String(text || "").trim();
+  if (OBJECT_ID.test(raw)) return raw;
+  try {
+    const id = new URL(raw).searchParams.get("orderId");
+    if (id && OBJECT_ID.test(id)) return id;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export default function Html5QrScanner({ onScanOrderId, onClose }) {
   const scannerRef = useRef(null);
+  const onScanRef = useRef(onScanOrderId);
+  useEffect(() => {
+    onScanRef.current = onScanOrderId;
+  }, [onScanOrderId]);
+  const [manualId, setManualId] = useState("");
+  const [scanError, setScanError] = useState("");
+  const [cameraError, setCameraError] = useState("");
   const html5QrCodeRef = useRef(null);
   const isRunningRef = useRef(false);
   const hasScannedRef = useRef(false);
@@ -36,12 +57,10 @@ export default function Html5QrScanner({ onScanOrderId, onClose }) {
         },
         (decodedText) => {
           if (!hasScannedRef.current) {
-            let orderId = null;
-            try {
-              const url = new URL(decodedText);
-              orderId = url.searchParams.get("orderId");
-            } catch {
-              if (decodedText.length === 24) orderId = decodedText;
+            const orderId = extractOrderId(decodedText);
+            if (!orderId) {
+              setScanError("That QR code is not an Abay Garment order code.");
+              return;
             }
             if (orderId) {
               hasScannedRef.current = true;
@@ -52,7 +71,7 @@ export default function Html5QrScanner({ onScanOrderId, onClose }) {
                     .then(() => {
                       html5QrCodeRef.current.clear();
                       isRunningRef.current = false;
-                      onScanOrderId(orderId);
+                      onScanRef.current?.(orderId);
                     })
                     .catch(() => {});
                 }
@@ -64,6 +83,12 @@ export default function Html5QrScanner({ onScanOrderId, onClose }) {
       )
       .then(() => {
         isRunningRef.current = true;
+      })
+      .catch((err) => {
+        setCameraError(
+          "Could not open the camera. Allow camera access, or type the order ID below."
+        );
+        console.error("QR camera error:", err);
       });
 
     return () => {
@@ -79,7 +104,7 @@ export default function Html5QrScanner({ onScanOrderId, onClose }) {
         html5QrCodeRef.current.clear();
       }
     };
-  }, [onScanOrderId, scanBoxSize]);
+  }, [scanBoxSize]);
 
   // Optional: Flashlight toggle for supported devices
   // See https://github.com/mebjas/html5-qrcode/issues/273 for implementation ideas
@@ -130,9 +155,36 @@ export default function Html5QrScanner({ onScanOrderId, onClose }) {
           Align the QR code within the box
         </div>
       </div>
+      {(scanError || cameraError) && (
+        <p className="mt-10 px-4 text-center text-sm text-red-600">
+          {cameraError || scanError}
+        </p>
+      )}
+      <form
+        className="mt-10 flex w-full max-w-xs gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const id = extractOrderId(manualId);
+          if (!id) {
+            setScanError("Enter the full 24-character order ID.");
+            return;
+          }
+          onScanRef.current?.(id);
+        }}
+      >
+        <input
+          value={manualId}
+          onChange={(event) => setManualId(event.target.value)}
+          placeholder="Or paste the order ID"
+          className="flex-1 rounded border px-2 py-1 text-sm"
+        />
+        <button type="submit" className="rounded border px-3 py-1 text-sm">
+          Find
+        </button>
+      </form>
       {/* Close button */}
       <button
-        className="mt-8 px-8 py-3 bg-blue-600 text-white rounded-full font-semibold shadow hover:bg-blue-700 transition text-base sm:text-lg"
+        className="mt-4 px-8 py-3 bg-blue-600 text-white rounded-full font-semibold shadow hover:bg-blue-700 transition text-base sm:text-lg"
         onClick={onClose}
         style={{ minWidth: 140, fontSize: "1.1rem" }}
       >

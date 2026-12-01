@@ -10,6 +10,7 @@ import SellerOrderDetailsView from "./order-details"; // Adjust path if needed
 import { Input } from "@/components/ui/input";
 import Html5QrScanner from "@/components/common/Html5QrScanner";
 import { getOrderDetailsForSeller } from "@/store/seller/orders-slice";
+import axios from "axios";
 import { useToast } from "@/components/ui/use-toast"; // Adjust path if needed 
 
 export default function SellerOrders() {
@@ -25,29 +26,55 @@ export default function SellerOrders() {
 
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [handoverBusy, setHandoverBusy] = useState(false);
 
   const { toast } = useToast();
 
   const handleScanOrderId = async (orderId) => {
     setScannerOpen(false);
-    if (orderId) {
-      const res = await dispatch(getOrderDetailsForSeller(orderId));
-      if (res.payload) {
-        setSelectedOrder(res.payload);
-        setOpenDetailsDialog(true); // Open the details modal just like "View Details"
-      } else {
-        toast({
-          title: "Order Not Found",
-          description: "No order was found for this QR code. Please check and try again.",
-          variant: "destructive",
-        });
-      }
-    } else {
+    if (!orderId) {
       toast({
         title: "Invalid QR Code",
         description: "The scanned QR code is not valid for an order.",
         variant: "destructive",
       });
+      return;
+    }
+
+    const result = await dispatch(getOrderDetailsForSeller(orderId));
+    if (
+      getOrderDetailsForSeller.fulfilled.match(result) &&
+      result.payload?._id
+    ) {
+      setScannedOrder(result.payload);
+      return;
+    }
+
+    toast({
+      title: "Order not available",
+      description:
+        result.payload?.message ||
+        "No order was found for this code, or it belongs to another seller.",
+      variant: "destructive",
+    });
+  };
+
+  const handleConfirmHandover = async () => {
+    if (!scannedOrder?._id) return;
+    setHandoverBusy(true);
+    try {
+      const { data } = await axios.post("/api/payment/verify-qr/verify", {
+        orderId: scannedOrder._id,
+      });
+      toast({ title: data?.message || "Order verified" });
+      setScannedOrder({ ...scannedOrder, isQRVerified: true });
+    } catch (error) {
+      toast({
+        title: error.response?.data?.error || "Could not verify this order",
+        variant: "destructive",
+      });
+    } finally {
+      setHandoverBusy(false);
     }
   };
 
@@ -336,8 +363,30 @@ export default function SellerOrders() {
           {scannedOrder && (
             <div className="p-4">
               <SellerOrderDetailsView orderDetails={scannedOrder} />
-              <div className="mt-4 flex justify-end">
-                <Button onClick={() => setScannedOrder(null)}>
+              {["cancelled", "rejected"].includes(scannedOrder.orderStatus) && (
+                <p className="mt-3 text-sm font-semibold text-red-600">
+                  This order was cancelled. Do not hand over the items.
+                </p>
+              )}
+              {scannedOrder.paymentStatus !== "paid" && (
+                <p className="mt-3 text-sm font-semibold text-red-600">
+                  This order is not paid yet.
+                </p>
+              )}
+              {scannedOrder.isQRVerified && (
+                <p className="mt-3 text-sm font-semibold text-green-700">
+                  Already verified.
+                </p>
+              )}
+              <div className="mt-4 flex justify-end gap-2">
+                {scannedOrder.paymentStatus === "paid" &&
+                  !scannedOrder.isQRVerified &&
+                  !["cancelled", "rejected"].includes(scannedOrder.orderStatus) && (
+                    <Button disabled={handoverBusy} onClick={handleConfirmHandover}>
+                      Verify order
+                    </Button>
+                  )}
+                <Button variant="outline" onClick={() => setScannedOrder(null)}>
                   Close
                 </Button>
               </div>

@@ -19,6 +19,13 @@ function UserCartWrapper({ cartItems, setOpenCartSheet }) {
         )
       : 0;
 
+  const hasStockProblem =
+    cartItems?.some(
+      (item) =>
+        typeof item?.availableStock === "number" &&
+        item.quantity > item.availableStock
+    ) || false;
+
   return (
     <SheetContent className="sm:max-w-md">
       <SheetHeader>
@@ -36,6 +43,7 @@ function UserCartWrapper({ cartItems, setOpenCartSheet }) {
         </div>
       </div>
       <Button
+        disabled={hasStockProblem || !cartItems?.length}
         onClick={() => {
           navigate("/shop/checkout");
           setOpenCartSheet(false);
@@ -44,6 +52,12 @@ function UserCartWrapper({ cartItems, setOpenCartSheet }) {
       >
         Checkout
       </Button>
+      {hasStockProblem && (
+        <p className="mt-4 text-sm text-red-600">
+          Some items are out of stock or above what is available. Fix them to
+          continue.
+        </p>
+      )}
     </SheetContent>
   );
 }
