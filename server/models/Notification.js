@@ -8,4 +8,5 @@ const notificationSchema = new mongoose.Schema({
   seen: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });
+notificationSchema.index({ forRole: 1, createdAt: -1 });
 export default mongoose.model("Notification", notificationSchema);

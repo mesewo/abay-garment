@@ -56,12 +56,12 @@ export const registerUser = async (req, res) => {
         .json({ success: false, message: "Password must be 8 to 72 characters." });
     }
 
+    const hashPassword = await bcrypt.hash(password, 12);
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(200).json({ success: true, message: "If this email can be registered, we sent a code." });
     }
 
-    const hashPassword = await bcrypt.hash(password, 12);
     const otp = generateOtp();
 
     await PendingUser.findOneAndUpdate(
@@ -77,7 +77,9 @@ export const registerUser = async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    await sendOtpEmail(normalizedEmail, otp);
+    sendOtpEmail(normalizedEmail, otp).catch((error) => {
+      console.error("Registration OTP email failed:", error);
+    });
 
     return res.status(200).json({
       success: true,

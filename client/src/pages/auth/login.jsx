@@ -208,11 +208,16 @@ function AuthLogin() {
       
       <div className="flex justify-center">
         {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
-          <GoogleLogin
-            onSuccess={handleGoogleLoginSuccess}
-            onError={handleGoogleLoginFailure}
-            useOneTap
-          />
+          <div className="space-y-2 text-center">
+            <GoogleLogin
+              onSuccess={handleGoogleLoginSuccess}
+              onError={handleGoogleLoginFailure}
+              useOneTap
+            />
+            <p className="text-xs text-muted-foreground">
+              If you created your account with Google, continue with Google.
+            </p>
+          </div>
         ) : null}
       </div>
       
