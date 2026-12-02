@@ -58,6 +58,7 @@ import ShoppingCheckout from "./pages/shopping-view/checkout";
 import ShoppingAccount from "./pages/shopping-view/account";
 import PaymentSuccessPage from "./pages/shopping-view/payment-success";
 import StorePage from "@/pages/shopping-view/store";
+import SearchProducts from "./pages/shopping-view/search";
 // import SearchProducts from "./pages/shopping-view/search";
 import AboutPage from "@/pages/shopping-view/about";
 import ContactPage from "@/pages/shopping-view/contact";
@@ -270,6 +271,7 @@ function App() {
 
         {/* Public Store Page Route */}
         <Route path="/shop/store/:storeId" element={<StorePage />} />
+        <Route path="/shop/search" element={<SearchProducts />} />
 
         {/* Public Bulk Product Page Route */}
         <Route path="/shop/bulk-request" element={<BulkRequest />} />

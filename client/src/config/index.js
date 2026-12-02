@@ -114,6 +114,7 @@ export const shoppingViewHeaderMenuItems = [
   { id: "home", label: "Home", path: "/" },
   { id: "about", label: "About Us", path: "/shop/about" },
   { id: "contact", label: "Contact", path: "/shop/contact" },
+  { id: "search", label: "Search", path: "/shop/search" },
 
   // {
   //   id: "home",

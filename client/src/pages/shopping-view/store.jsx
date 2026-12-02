@@ -41,9 +41,14 @@ function StorePage() {
   useEffect(() => {
     if (storeId) {
       dispatch(fetchStoreById(storeId));
-      dispatch(fetchPublicStoreProducts({ storeId, page }));
+      dispatch(fetchPublicStoreProducts({
+        storeId,
+        page,
+        category: filters.category.join(","),
+        keyword: searchValue.trim(),
+      }));
     }
-  }, [dispatch, storeId, page]);
+  }, [dispatch, storeId, page, filters.category, searchValue]);
 
   useEffect(() => {
     if (productDetails !== null) setOpenDetailsDialog(true);
@@ -64,31 +69,10 @@ function StorePage() {
     });
   }
 
-  // Filter products for this store
-  let currentStoreProducts = uniqueById(
+  const currentStoreProducts = uniqueById(
     storeProducts.filter((product) => product.storeId === storeId)
   );
-
-  // Sort by latest (most recent first)
-  currentStoreProducts = currentStoreProducts.sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-  );
-
-  // Apply sidebar filters
-  if (filters.category.length > 0) {
-    currentStoreProducts = currentStoreProducts.filter((product) =>
-      filters.category.includes(product.category)
-    );
-  }
-
-  // Apply search filter
-  let intersectionProducts = currentStoreProducts;
-  if (searchValue && searchValue.trim() !== "") {
-    const searchLower = searchValue.trim().toLowerCase();
-    intersectionProducts = intersectionProducts.filter((product) =>
-      product.title?.toLowerCase().includes(searchLower)
-    );
-  }
+  const intersectionProducts = currentStoreProducts;
 
   function handleGetProductDetails(productId) {
     dispatch(fetchProductDetails(productId));
@@ -136,6 +120,7 @@ function StorePage() {
                 type="checkbox"
                 checked={filters.category.includes(cat.id)}
                 onChange={(e) => {
+                  setPage(1);
                   setFilters((prev) => ({
                     ...prev,
                     category: e.target.checked
@@ -211,8 +196,9 @@ function StorePage() {
                   <input
                     type="checkbox"
                     checked={filters.category.includes(cat.id)}
-                    onChange={(e) => {
-                      setFilters((prev) => ({
+                onChange={(e) => {
+                  setPage(1);
+                  setFilters((prev) => ({
                         ...prev,
                         category: e.target.checked
                           ? [...prev.category, cat.id]
@@ -235,7 +221,11 @@ function StorePage() {
                   type="text"
                   placeholder="Search products..."
                   value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
+                  maxLength={50}
+                  onChange={(e) => {
+                    setPage(1);
+                    setSearchValue(e.target.value.slice(0, 50));
+                  }}
                   className="w-full p-3 pl-10 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm"
                 />
                 <svg

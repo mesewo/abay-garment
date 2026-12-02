@@ -1,6 +1,8 @@
 import "./config/env.js";
 import express from "express";
 import mongoose from "mongoose";
+import Cart from "./models/Cart.js";
+import StoreProduct from "./models/StoreProduct.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
@@ -231,6 +233,14 @@ const start = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log("MongoDB connected");
+    try {
+      await Promise.all([Cart.createIndexes(), StoreProduct.createIndexes()]);
+    } catch (error) {
+      console.error(
+        "Cart/StoreProduct index creation failed. Check for duplicate Cart.userId or StoreProduct(product, store) records:",
+        error.message
+      );
+    }
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
     process.exit(1);

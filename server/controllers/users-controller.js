@@ -27,6 +27,18 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
     try {
       const query =
         req.user.role === "admin" ? {} : { role: { $in: visibleRoles } };
+      if (req.query.role && req.query.role !== "all") {
+        query.role = req.user.role === "admin"
+          ? req.query.role
+          : { $in: visibleRoles.includes(req.query.role) ? [req.query.role] : [] };
+      }
+      if (req.query.search) {
+        const escapedSearch = req.query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        query.$or = [
+          { userName: { $regex: escapedSearch, $options: "i" } },
+          { email: { $regex: escapedSearch, $options: "i" } },
+        ];
+      }
       const { page, limit, skip } = getPagination(req.query);
       const [users, total] = await Promise.all([
         User.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),

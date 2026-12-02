@@ -13,10 +13,13 @@ export const fetchInventory = createAsyncThunk(
   "inventory/fetchAll",
     async (args = "", { rejectWithValue }) => {
     try {
-      const { filter = "", page = 1 } = typeof args === "string" ? { filter: args } : args;
+      const { filter = "", page = 1, category = "all", timeRange = "all", status = "all" } = typeof args === "string" ? { filter: args } : args;
       let url = "/api/storekeeper/inventory";
       const params = new URLSearchParams({ page: String(page), limit: "20" });
       if (filter) params.set("filter", filter);
+      params.set("category", category);
+      params.set("timeRange", timeRange);
+      params.set("status", status);
       const response = await axios.get(`${url}?${params}`);
       return response.data;
     } catch (error) {

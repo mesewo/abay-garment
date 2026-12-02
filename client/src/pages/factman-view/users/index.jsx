@@ -36,8 +36,8 @@ export default function AdminUsers() {
   });
 
   useEffect(() => {
-    dispatch(fetchAllUsers(page));
-  }, [dispatch, page]);
+    dispatch(fetchAllUsers({ page, role: selectedRole, search: searchTerm }));
+  }, [dispatch, page, selectedRole, searchTerm]);
   
   const resetForm = () => {
     setFormData({ userName: "", email: "", password: "", role: "buyer" });
@@ -51,13 +51,7 @@ export default function AdminUsers() {
 
   const totalCount = users.length;
 
-  const filteredUsers = users.filter(user => {
-    const matchesRole = selectedRole === "all" || user.role === selectedRole;
-    const matchesSearch = 
-      user.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesRole && matchesSearch;
-  });
+  const filteredUsers = users;
 
   const handleToggleBlock = (user) => {
     if (user._id === currentUser?._id) {
@@ -206,7 +200,7 @@ export default function AdminUsers() {
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline">Filter by Role:</span>
-          <Select value={selectedRole} onValueChange={setSelectedRole}>
+          <Select value={selectedRole} onValueChange={(value) => { setPage(1); setSelectedRole(value); }}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
@@ -241,7 +235,7 @@ export default function AdminUsers() {
             placeholder="Search users..."
             className="pl-9"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setPage(1); setSearchTerm(e.target.value); }}
           />
         </div>
       </div>

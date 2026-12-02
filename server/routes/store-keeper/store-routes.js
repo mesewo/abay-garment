@@ -1,4 +1,5 @@
 import express from "express";
+import { z } from "zod";
 import {
   createStore,
   getStores,
@@ -13,7 +14,7 @@ import { validateObjectId, validate, paginationQuerySchema } from "../../middlew
 const router = express.Router();
 
 router.post("/", storekeeperAuthMiddleware, createStore);
-router.get("/", validate({ query: paginationQuerySchema() }), storekeeperAuthMiddleware, getStores);
+router.get("/", validate({ query: paginationQuerySchema().extend({ search: z.string().max(100).optional() }) }), storekeeperAuthMiddleware, getStores);
 router.get("/:id", validateObjectId("id"), storekeeperAuthMiddleware, getStoreById);
 router.put("/:storeId/sellers", validateObjectId("storeId"), storekeeperAuthMiddleware, updateStoreSellers);
 router.put("/:id", validateObjectId("id"), storekeeperAuthMiddleware, updateStore);

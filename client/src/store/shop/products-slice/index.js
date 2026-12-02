@@ -47,9 +47,9 @@ export const fetchProductDetails = createAsyncThunk(
 export const fetchPublicStoreProducts = createAsyncThunk(
   "/products/fetchPublicStoreProductsByStore",
   async (args) => {
-    const { storeId, page = 1 } = typeof args === "string" ? { storeId: args } : args;
+    const { storeId, page = 1, category = "", keyword = "" } = typeof args === "string" ? { storeId: args } : args;
     const result = await axios.get(
-      `/api/shop/products/public-store/${storeId}/products`, { params: { page, limit: 20 } }
+      `/api/shop/products/public-store/${storeId}/products`, { params: { page, limit: 20, category, keyword } }
     );
     return result.data;
   }

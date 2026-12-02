@@ -14,6 +14,8 @@ import {
   fetchProductDetails,
 } from "@/store/shop/products-slice";
 import StoreSection from "@/components/shopping-view/StoreSection";
+import ShoppingProductTile from "@/components/shopping-view/product-tile";
+import PaginationControls from "@/components/common/pagination-controls";
 import { useNavigate } from "react-router-dom";
 import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { useToast } from "@/components/ui/use-toast";
@@ -44,7 +46,8 @@ const stores = [
 
 function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const { productDetails, storeProducts } = useSelector(
+  const [page, setPage] = useState(1);
+  const { productList, productDetails, storeProducts, listPagination } = useSelector(
     (state) => state.shopProducts
   );
   const { featureImageList } = useSelector((state) => state.commonFeature);
@@ -114,9 +117,10 @@ function LandingPage() {
       fetchAllFilteredProducts({
         filterParams: {},
         sortParams: "price-lowtohigh",
+        page,
       })
     );
-  }, [dispatch]);
+  }, [dispatch, page]);
 
   useEffect(() => {
     dispatch(getFeatureImages());
@@ -249,6 +253,21 @@ function LandingPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className="container mx-auto px-4 py-12">
+        <h2 className="mb-8 text-3xl font-bold">Products</h2>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {productList.map((product) => (
+            <ShoppingProductTile
+              key={product._id}
+              product={product}
+              handleGetProductDetails={handleGetProductDetails}
+              handleAddtoCart={handleAddtoCart}
+            />
+          ))}
+        </div>
+        <PaginationControls {...listPagination} onPageChange={setPage} />
       </section>
 
       {/* Store Sections with Product Tiles */}

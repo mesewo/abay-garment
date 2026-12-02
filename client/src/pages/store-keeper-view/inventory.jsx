@@ -61,19 +61,10 @@ export default function InventoryManagement() {
   const [status, setStatus] = useState("all");
 
   useEffect(() => {
-    dispatch(fetchInventory({ filter: filter === "low-stock" ? "low-stock" : "", page }));
-  }, [dispatch, filter, page]);
+    dispatch(fetchInventory({ filter: filter === "low-stock" ? "low-stock" : "", page, category, timeRange, status }));
+  }, [dispatch, filter, page, category, timeRange, status]);
 
-  // Category counts
   const categories = ["women", "men", "kids"];
-  const categoryCounts = categories.reduce((acc, cat) => {
-    acc[cat] = inventory.filter(p =>
-      (Array.isArray(p.categories)
-        ? p.categories.map(c => c.toLowerCase()).includes(cat)
-        : (p.category || "").toLowerCase() === cat)
-    ).length;
-    return acc;
-  }, {});
 
   // Time filter options
   const timeOptions = [
@@ -88,26 +79,7 @@ export default function InventoryManagement() {
   ];
 
   // Filtered inventory
-  const filteredInventory = inventory.filter(product => {
-    // Category filter
-    if (category !== "all") {
-      const cats = Array.isArray(product.categories)
-        ? product.categories.map(c => c.toLowerCase())
-        : [(product.category || "").toLowerCase()];
-      if (!cats.includes(category)) return false;
-    }
-    // Time filter (createdAt)
-    if (timeRange !== "all" && product.createdAt) {
-      if (!isInTimeRange(product.createdAt, timeRange)) return false;
-    }
-    // Status filter
-    if (status !== "all") {
-      if (status === "inStock" && !(product.totalStock > product.lowStockThreshold)) return false;
-      if (status === "lowStock" && !(product.totalStock > 0 && product.totalStock <= product.lowStockThreshold)) return false;
-      if (status === "outOfStock" && product.totalStock !== 0) return false;
-    }
-    return true;
-  });
+  const filteredInventory = inventory;
 
   return (
     <div className="space-y-6">
@@ -117,18 +89,17 @@ export default function InventoryManagement() {
       <div className="flex gap-2 mb-4">
         <Button
           variant={category === "all" ? "default" : "outline"}
-          onClick={() => setCategory("all")}
+          onClick={() => { setPage(1); setCategory("all"); }}
         >
-          All <span className="ml-1 text-xs text-gray-500">({inventory.length})</span>
+          All <span className="ml-1 text-xs text-gray-500">({pagination.total})</span>
         </Button>
         {categories.map(cat => (
           <Button
             key={cat}
             variant={category === cat ? "default" : "outline"}
-            onClick={() => setCategory(cat)}
+            onClick={() => { setPage(1); setCategory(cat); }}
           >
             {cat.charAt(0).toUpperCase() + cat.slice(1)}
-            <span className="ml-1 text-xs text-gray-500">({categoryCounts[cat]})</span>
           </Button>
         ))}
       </div>
@@ -140,7 +111,7 @@ export default function InventoryManagement() {
           <label className="mr-2 font-medium">Filter by Time:</label>
           <select
             value={timeRange}
-            onChange={e => setTimeRange(e.target.value)}
+            onChange={e => { setPage(1); setTimeRange(e.target.value); }}
             className="border rounded px-2 py-1"
           >
             {timeOptions.map(opt => (
@@ -153,7 +124,7 @@ export default function InventoryManagement() {
           <label className="mr-2 font-medium">Status:</label>
           <select
             value={status}
-            onChange={e => setStatus(e.target.value)}
+            onChange={e => { setPage(1); setStatus(e.target.value); }}
             className="border rounded px-2 py-1"
           >
             <option value="all">All</option>
@@ -166,6 +137,7 @@ export default function InventoryManagement() {
         <Button
           variant="outline"
           onClick={() => {
+            setPage(1);
             setCategory("all");
             setTimeRange("all");
             setStatus("all");

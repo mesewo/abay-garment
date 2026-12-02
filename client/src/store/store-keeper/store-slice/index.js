@@ -3,8 +3,8 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 // Async thunk to fetch stores
-export const fetchStores = createAsyncThunk('store/fetchStores', async (page = 1) => {
-  const response = await axios.get('/api/storekeeper/stores', { params: { page, limit: 20 } });
+export const fetchStores = createAsyncThunk('store/fetchStores', async ({ page = 1, search = "" } = {}) => {
+  const response = await axios.get('/api/storekeeper/stores', { params: { page, limit: 20, search } });
   return response.data;
 });
 

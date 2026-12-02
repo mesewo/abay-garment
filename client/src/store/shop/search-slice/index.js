@@ -4,13 +4,15 @@ import axios from "axios";
 const initialState = {
   isLoading: false,
   searchResults: [],
+  pagination: { page: 1, limit: 20, total: 0 },
 };
 
 export const getSearchResults = createAsyncThunk(
   "/order/getSearchResults",
-  async (keyword) => {
+  async ({ keyword, page = 1 }) => {
     const response = await axios.get(
-      `/api/shop/search/${keyword}`
+      `/api/shop/search/${encodeURIComponent(keyword)}`,
+      { params: { page, limit: 20 } }
     );
 
     return response.data;
@@ -33,6 +35,7 @@ const searchSlice = createSlice({
       .addCase(getSearchResults.fulfilled, (state, action) => {
         state.isLoading = false;
         state.searchResults = action.payload.data;
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(getSearchResults.rejected, (state) => {
         state.isLoading = false;

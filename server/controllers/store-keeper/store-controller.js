@@ -114,8 +114,14 @@ export const updateStoreSellers = async (req, res) => {
 export const getStores = async (req, res) => {
   try {
     const { page, limit, skip } = getPagination(req.query);
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = escapedSearch
+      ? { $or: [{ name: { $regex: escapedSearch, $options: "i" } }, { location: { $regex: escapedSearch, $options: "i" } }] }
+      : {};
     const [stores, total] = await Promise.all([
       Store.aggregate([
+        { $match: match },
         { $sort: { createdAt: -1 } },
         { $skip: skip },
         { $limit: limit },
@@ -129,7 +135,7 @@ export const getStores = async (req, res) => {
           as: 'sellers',
         } },
       ]),
-      Store.countDocuments({}),
+      Store.countDocuments(match),
     ]);
     res.status(200).json({ success: true, data: stores, page, limit, total });
   } catch (error) {

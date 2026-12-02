@@ -118,26 +118,66 @@ export const getPublicStoreProducts = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid store ID" });
     }
 
-    // REMOVE quantity filter so all products for the store are shown
     const { page, limit, skip } = getPagination(req.query);
-    const activeProducts = Product.schema.path("isActive")
-      ? await Product.find({ isActive: true }).select("_id")
-      : null;
-    const query = { store: storeId };
-    if (activeProducts) query.product = { $in: activeProducts.map((product) => product._id) };
-    const [storeProducts, total] = await Promise.all([
-      StoreProduct.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit)
-      .populate("product")
-      .populate("store"),
-      StoreProduct.countDocuments(query),
-    ]);
+    const match = { store: new mongoose.Types.ObjectId(storeId) };
+    const category = req.query.category
+      ? String(req.query.category).split(",").filter(Boolean)
+      : [];
+    const keyword = typeof req.query.keyword === "string" ? req.query.keyword.trim() : "";
+    const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const productMatch = {};
+    if (Product.schema.path("isActive")) productMatch["product.isActive"] = true;
+    if (category.length) productMatch["product.category"] = { $in: category };
+    if (escapedKeyword) productMatch["product.title"] = { $regex: escapedKeyword, $options: "i" };
 
-    const products = storeProducts.map(sp => ({
-      ...(sp.product ? sp.product.toObject() : {}),
-      storeId: sp.store ? sp.store._id : null,
-      storeName: sp.store ? sp.store.name : null,
-      totalStock: sp.quantity,
-    }));
+    const [result] = await StoreProduct.aggregate([
+      { $match: match },
+      {
+        $lookup: {
+          from: "products",
+          localField: "product",
+          foreignField: "_id",
+          as: "product",
+        },
+      },
+      { $unwind: "$product" },
+      ...(Object.keys(productMatch).length ? [{ $match: productMatch }] : []),
+      {
+        $facet: {
+          data: [
+            { $sort: { createdAt: -1 } },
+            { $skip: skip },
+            { $limit: limit },
+            {
+              $lookup: {
+                from: "stores",
+                localField: "store",
+                foreignField: "_id",
+                as: "storeInfo",
+              },
+            },
+            { $unwind: { path: "$storeInfo", preserveNullAndEmptyArrays: true } },
+            {
+              $replaceRoot: {
+                newRoot: {
+                  $mergeObjects: [
+                    "$product",
+                    {
+                      storeId: { $ifNull: ["$storeInfo._id", null] },
+                      storeName: { $ifNull: ["$storeInfo.name", null] },
+                      totalStock: "$quantity",
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+          total: [{ $count: "value" }],
+        },
+      },
+    ]);
+    const products = result?.data || [];
+    const total = result?.total?.[0]?.value || 0;
 
     res.status(200).json({ success: true, data: products, page, limit, total });
   } catch (error) {

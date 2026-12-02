@@ -32,8 +32,8 @@ export default function StoreKeeperStores() {
 
   // Fetch stores
   useEffect(() => {
-    dispatch(fetchStores(page));
-  }, [dispatch, page]);
+    dispatch(fetchStores({ page, search: searchTerm }));
+  }, [dispatch, page, searchTerm]);
 
   // Fetch all sellers once on component mount
   useEffect(() => {
@@ -125,11 +125,7 @@ export default function StoreKeeperStores() {
     setStoreToDelete(null);
   };
 
-  const filteredStores = stores.filter(
-    (store) =>
-      store.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      store.location.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredStores = stores;
 
   return (
     <div className="space-y-6">
@@ -146,12 +142,13 @@ export default function StoreKeeperStores() {
         <Search className="ml-2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Search stores..."
+          maxLength={100}
           className="pl-3 ml-2" // add ml-2 for space between icon and input
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => { setPage(1); setSearchTerm(e.target.value); }}
         />
       </div>
-      <Button variant="outline" onClick={() => dispatch(fetchStores(page))} size="icon">
+      <Button variant="outline" onClick={() => dispatch(fetchStores({ page, search: searchTerm }))} size="icon">
         <RefreshCw className="h-5 w-5" />
       </Button>
     </div>

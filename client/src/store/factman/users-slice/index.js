@@ -10,8 +10,8 @@ const initialState = {
 
 export const fetchAllUsers = createAsyncThunk(
   "factmanUsers/fetchAll",
-  async (page = 1) => {
-    const response = await axios.get("/api/factman/users", { params: { page, limit: 20 } });
+  async ({ page = 1, role = "all", search = "" } = {}) => {
+    const response = await axios.get("/api/factman/users", { params: { page, limit: 20, role, search } });
     return response.data;
   }
 );

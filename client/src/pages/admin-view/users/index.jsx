@@ -36,8 +36,8 @@ export default function AdminUsers() {
   });
 
   useEffect(() => {
-    dispatch(fetchAllUsers(page));
-  }, [dispatch, page]);
+    dispatch(fetchAllUsers({ page, role: selectedRole, search: searchTerm }));
+  }, [dispatch, page, selectedRole, searchTerm]);
   
   const resetForm = () => {
     setFormData({ userName: "", email: "", password: "", role: "buyer" });
@@ -61,11 +61,7 @@ export default function AdminUsers() {
     ) {
       return false;
     }
-    const matchesRole = selectedRole === "all" || user.role === selectedRole;
-    const matchesSearch = 
-      user.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesRole && matchesSearch;
+    return true;
   });
 
   const handleToggleBlock = (user) => {
@@ -200,7 +196,7 @@ export default function AdminUsers() {
         {/* Role filter dropdown with counts */}
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline">Filter by Role:</span>
-          <Select value={selectedRole} onValueChange={setSelectedRole}>
+          <Select value={selectedRole} onValueChange={(value) => { setPage(1); setSelectedRole(value); }}>
             <SelectTrigger className="w-[180px] text-lg">
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
@@ -222,7 +218,7 @@ export default function AdminUsers() {
             placeholder="Search users..."
             className="pl-9 text-lg"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setPage(1); setSearchTerm(e.target.value); }}
           />
         </div>
         {/* Reset Filters Button */}

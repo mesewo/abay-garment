@@ -46,7 +46,30 @@ export const updateStock = async (req, res) => {
 export const getInventory = async (req, res) => {
   try {
     const { page, limit, skip } = getPagination(req.query);
-    const query = req.query.filter === "low-stock" ? { totalStock: { $lte: 5 } } : {};
+    const clauses = [];
+    if (req.query.filter === "low-stock") clauses.push({ totalStock: { $lte: 5 } });
+    if (req.query.category && req.query.category !== "all") clauses.push({ category: req.query.category });
+    if (req.query.timeRange && req.query.timeRange !== "all") {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const mondayOffset = (startOfToday.getDay() + 6) % 7;
+      let start;
+      let end;
+      switch (req.query.timeRange) {
+        case "today": start = startOfToday; end = new Date(startOfToday.getTime() + 86400000); break;
+        case "yesterday": end = startOfToday; start = new Date(end.getTime() - 86400000); break;
+        case "thisWeek": start = new Date(startOfToday.getTime() - mondayOffset * 86400000); end = new Date(start.getTime() + 7 * 86400000); break;
+        case "lastWeek": end = new Date(startOfToday.getTime() - mondayOffset * 86400000); start = new Date(end.getTime() - 7 * 86400000); break;
+        case "thisMonth": start = new Date(now.getFullYear(), now.getMonth(), 1); end = new Date(now.getFullYear(), now.getMonth() + 1, 1); break;
+        case "lastMonth": start = new Date(now.getFullYear(), now.getMonth() - 1, 1); end = new Date(now.getFullYear(), now.getMonth(), 1); break;
+        case "thisYear": start = new Date(now.getFullYear(), 0, 1); end = new Date(now.getFullYear() + 1, 0, 1); break;
+      }
+      if (start && end) clauses.push({ createdAt: { $gte: start, $lt: end } });
+    }
+    if (req.query.status === "inStock") clauses.push({ $expr: { $gt: ["$totalStock", "$lowStockThreshold"] } });
+    if (req.query.status === "lowStock") clauses.push({ $expr: { $and: [{ $gt: ["$totalStock", 0] }, { $lte: ["$totalStock", "$lowStockThreshold"] }] } });
+    if (req.query.status === "outOfStock") clauses.push({ totalStock: 0 });
+    const query = clauses.length ? { $and: clauses } : {};
     const [products, total] = await Promise.all([
       Product.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
       Product.countDocuments(query),
