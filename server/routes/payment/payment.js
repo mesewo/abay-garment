@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import { requireAuth } from "../../middleware/auth.js";
 import Order from "../../models/Order.js";
 import { fromCents, isOrderPayable, sumToCents } from "../../helpers/payment-rules.js";
+import { validate, objectIdSchema } from "../../middleware/validate.js";
+import { z } from "zod";
 
 const router = express.Router();
 
@@ -14,7 +16,7 @@ export const buildChapaReturnUrl = (clientUrl, txRef) => {
   return returnUrl.toString();
 };
 
-router.post("/initiate", requireAuth, async (req, res) => {
+router.post("/initiate", validate({ body: z.object({ orderId: objectIdSchema.optional(), tx_ref: z.string().min(1).max(200).optional() }).passthrough().refine((body) => body.orderId || body.tx_ref, "Order ID or transaction reference is required") }), requireAuth, async (req, res) => {
   try {
     const { orderId, tx_ref } = req.body;
 

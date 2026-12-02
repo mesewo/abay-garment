@@ -1,4 +1,5 @@
 import express from "express";
+import { validateObjectId } from "../../middleware/validate.js";
 import {
   addFeature,
   getAllFeatures,
@@ -14,6 +15,6 @@ router.post("/add", addFeature);
 router.get("/get", getAllFeatures);
 
 // Route to delete a feature by ID
-router.delete("/delete/:id", deleteFeature);
+router.delete("/delete/:id", validateObjectId("id"), deleteFeature);
 
 export default router;

@@ -69,5 +69,9 @@ const ProductSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
+ProductSchema.index({ category: 1 });
+ProductSchema.index({ seller: 1 });
+ProductSchema.index({ isActive: 1 });
+
 // Prevent model overwrite error in development
 export default mongoose.models.Product || mongoose.model("Product", ProductSchema);

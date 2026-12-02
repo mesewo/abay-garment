@@ -41,4 +41,6 @@ const CartSchema = new mongoose.Schema(
   }
 );
 
+CartSchema.index({ userId: 1 }, { unique: true });
+
 export default mongoose.model("Cart", CartSchema);

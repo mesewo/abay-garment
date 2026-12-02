@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import { passwordSchema } from "../middleware/validate.js";
 
 /**
  * Account settings are always applied to the authenticated user. The
@@ -59,10 +60,10 @@ export const updateOwnPassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    if (typeof newPassword !== "string" || newPassword.length < 6) {
+    if (!passwordSchema.safeParse(newPassword).success) {
       return res
         .status(400)
-        .json({ success: false, message: "Password must be at least 6 characters." });
+        .json({ success: false, message: "Password must be 8 to 72 characters." });
     }
 
     const user = await User.findById(req.user.id);

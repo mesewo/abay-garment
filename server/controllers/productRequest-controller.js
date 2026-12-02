@@ -5,6 +5,7 @@ import ProductRequest from "../models/ProductRequest.js";
 import Notification from "../models/Notification.js";
 import Order from "../models/Order.js";
 import BulkCart from "../models/BulkCart.js";
+import { getPagination } from "../middleware/validate.js";
 
 // Helper: Notify Factman if product is low or out of stock
 async function notifyFactmanIfLowOrOutOfStock(product) {
@@ -234,12 +235,14 @@ export const rejectProductRequest = async (req, res) => {
 // Get all requests
 export const getAllRequests = async (req, res) => {
   try {
-    const requests = await ProductRequest.find()
+    const { page, limit, skip } = getPagination(req.query);
+    const [requests, total] = await Promise.all([ProductRequest.find()
+      .sort({ createdAt: -1 }).skip(skip).limit(limit)
       .populate("product")
       .populate("seller", "userName email")
       .populate("store")
-      .populate("requestedBy", "userName email");
-    res.json({ success: true, requests });
+      .populate("requestedBy", "userName email"), ProductRequest.countDocuments({})]);
+    res.json({ success: true, requests, page, limit, total });
   } catch (err) {
     res.status(500).json({ success: false, message: "Server error" });
   }
@@ -282,7 +285,7 @@ export const getProductRequestTrend = async (req, res) => {
     ]);
     res.json(trend);
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 

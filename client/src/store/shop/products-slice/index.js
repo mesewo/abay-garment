@@ -7,16 +7,20 @@ const initialState = {
   productDetails: null,
   featuredStoreProducts: [],
   storeProducts: [],
+  listPagination: { page: 1, limit: 20, total: 0 },
+  storePagination: { page: 1, limit: 20, total: 0 },
 };
 
 export const fetchAllFilteredProducts = createAsyncThunk(
   "/products/fetchAllProducts",
-  async ({ filterParams, sortParams }) => {
+  async ({ filterParams, sortParams, page = 1 }) => {
     console.log(fetchAllFilteredProducts, "fetchAllFilteredProducts");
 
     const query = new URLSearchParams({
       ...filterParams,
       sortBy: sortParams,
+      page: String(page),
+      limit: "20",
     });
 
     const result = await axios.get(
@@ -42,11 +46,12 @@ export const fetchProductDetails = createAsyncThunk(
 
 export const fetchPublicStoreProducts = createAsyncThunk(
   "/products/fetchPublicStoreProductsByStore",
-  async (storeId) => {
+  async (args) => {
+    const { storeId, page = 1 } = typeof args === "string" ? { storeId: args } : args;
     const result = await axios.get(
-      `/api/shop/products/public-store/${storeId}/products`
+      `/api/shop/products/public-store/${storeId}/products`, { params: { page, limit: 20 } }
     );
-    return result.data.data;
+    return result.data;
   }
 );
 
@@ -78,6 +83,7 @@ const shoppingProductSlice = createSlice({
       .addCase(fetchAllFilteredProducts.fulfilled, (state, action) => {
         state.isLoading = false;
         state.productList = action.payload.data;
+        state.listPagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(fetchAllFilteredProducts.rejected, (state, action) => {
         state.isLoading = false;
@@ -99,7 +105,8 @@ const shoppingProductSlice = createSlice({
       })
       .addCase(fetchPublicStoreProducts.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.storeProducts = action.payload; // <--- THIS IS IMPORTANT
+        state.storeProducts = action.payload.data || [];
+        state.storePagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(fetchPublicStoreProducts.rejected, (state) => {
         state.isLoading = false;

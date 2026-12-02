@@ -13,7 +13,7 @@ const orderSchema = new mongoose.Schema({
   cartId: { type: mongoose.Schema.Types.ObjectId, ref: "Cart" },
   orderItems: [orderItemSchema],
   type: { type: String, enum: ["normal", "bulk"], default: "normal" },  
-  tx_ref: { type: String, index: true },
+  tx_ref: { type: String },
   reservedStock: [{
     storeProductId: { type: mongoose.Schema.Types.ObjectId, ref: "StoreProduct" },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
@@ -59,6 +59,12 @@ const orderSchema = new mongoose.Schema({
 // Expiry sweep and "cancel my earlier unpaid checkout" lookups.
 orderSchema.index({ paymentMethod: 1, paymentStatus: 1, orderStatus: 1, expiresAt: 1 });
 orderSchema.index({ userId: 1, paymentMethod: 1, paymentStatus: 1, orderStatus: 1 });
+orderSchema.index({ userId: 1 });
+orderSchema.index({ seller: 1 });
+orderSchema.index({ store: 1 });
+orderSchema.index({ tx_ref: 1 });
+orderSchema.index({ paymentId: 1 });
+orderSchema.index({ createdAt: -1 });
 
 // Prevent OverwriteModelError in dev
 const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);

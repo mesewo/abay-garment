@@ -18,13 +18,14 @@ import {
 } from "@/store/shop/bulkcart-slice";
 import ShoppingHeader from "@/components/shopping-view/header";
 import ShoppingFooter from "@/components/shopping-view/footer";
+import PaginationControls from "@/components/common/pagination-controls";
 
 const MIN_BULK_QUANTITY = 10;
 
 export default function BulkRequest() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { productList, productDetails } = useSelector(
+  const { productList, productDetails, listPagination } = useSelector(
     (state) => state.shopProducts
   );
   const { user } = useSelector((state) => state.auth);
@@ -32,16 +33,18 @@ export default function BulkRequest() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
   const [quantities, setQuantities] = useState({});
+  const [page, setPage] = useState(1);
   const { bulkCartItems } = useSelector((state) => state.bulkCart);
 
   useEffect(() => {
     dispatch(
       fetchAllFilteredProducts({
-        filterParams: {},
-        sortParams: "price-lowtohigh",
+          filterParams: {},
+          sortParams: "price-lowtohigh",
+          page,
       })
     );
-  }, [dispatch]);
+  }, [dispatch, page]);
 
   useEffect(() => {
     if (user?.id) {
@@ -227,6 +230,7 @@ export default function BulkRequest() {
             </p>
           )}
         </div>
+        <PaginationControls {...listPagination} onPageChange={setPage} />
         <ProductDetailsDialog
           open={openDetailsDialog}
           setOpen={setOpenDetailsDialog}

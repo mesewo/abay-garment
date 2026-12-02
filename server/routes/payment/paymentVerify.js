@@ -6,6 +6,8 @@ import Order from "../../models/Order.js";
 import Cart from "../../models/Cart.js";
 import BulkCart from "../../models/BulkCart.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { validate, objectIdSchema } from "../../middleware/validate.js";
+import { z } from "zod";
 import { releaseOrderStock, reserveOrderStock } from "../../helpers/order-stock.js";
 import {
   fromCents,
@@ -134,18 +136,18 @@ export const verifyChapaPayment = async (reference) => {
   );
   const data = response.data;
   if (data.status !== "success" || data.data?.status !== "success") {
-    return { ok: false, status: 400, error: "Payment not successful" };
+    return { ok: false, status: 400, message: "Payment not successful" };
   }
 
   const orders = await Order.find({ tx_ref: reference });
-  if (!orders.length) return { ok: false, status: 404, error: "Order not found" };
+  if (!orders.length) return { ok: false, status: 404, message: "Order not found" };
 
   const totalCents = sumToCents(orders.map((order) => order.totalAmount));
   if (!isAmountSufficient(data.data.amount, totalCents)) {
-    return { ok: false, status: 400, error: "Paid amount does not match the order total" };
+    return { ok: false, status: 400, message: "Paid amount does not match the order total" };
   }
   if (String(data.data.currency || "").toUpperCase() !== "ETB") {
-    return { ok: false, status: 400, error: "Payment currency must be ETB" };
+    return { ok: false, status: 400, message: "Payment currency must be ETB" };
   }
 
   const now = new Date();
@@ -177,19 +179,19 @@ export const verifyChapaPayment = async (reference) => {
   };
 };
 
-router.post("/verify", requireAuth, async (req, res) => {
+router.post("/verify", validate({ body: z.object({ reference: z.string().min(1).max(200).optional(), orderId: objectIdSchema.optional(), latest: z.boolean().optional() }).passthrough().refine((body) => body.reference || body.orderId || body.latest === true, "Transaction reference or order ID is required") }), requireAuth, async (req, res) => {
   const { reference, orderId, latest } = req.body;
   if (!reference && !orderId && latest !== true) {
-    return res.status(400).json({ error: "Missing transaction reference or order ID" });
+    return res.status(400).json({ success: false, message: "Missing transaction reference or order ID" });
   }
   if (reference !== undefined && typeof reference !== "string") {
-    return res.status(400).json({ error: "Invalid transaction reference" });
+    return res.status(400).json({ success: false, message: "Invalid transaction reference" });
   }
   if (!reference && !latest && !mongoose.isValidObjectId(orderId)) {
-    return res.status(400).json({ error: "Invalid order ID" });
+    return res.status(400).json({ success: false, message: "Invalid order ID" });
   }
   if (!process.env.CHAPA_SECRET_KEY) {
-    return res.status(500).json({ error: "Payment provider is not configured" });
+    return res.status(500).json({ success: false, message: "Payment provider is not configured" });
   }
   try {
     const lookup = reference
@@ -203,17 +205,17 @@ router.post("/verify", requireAuth, async (req, res) => {
         : await Order.findById(String(orderId));
     const verificationReference = reference || lookup?.tx_ref;
     if (!verificationReference) {
-      return res.status(404).json({ error: "Order or transaction reference not found" });
+      return res.status(404).json({ success: false, message: "Order or transaction reference not found" });
     }
 
     const orders = await Order.find({ tx_ref: verificationReference }).select("userId");
-    if (!orders.length) return res.status(404).json({ error: "Order not found" });
+    if (!orders.length) return res.status(404).json({ success: false, message: "Order not found" });
     const isOwner = orders.every((order) => String(order.userId) === req.user.id);
     const isStaff = ["admin", "accountant"].includes(req.user.role);
-    if (!isOwner && !isStaff) return res.status(403).json({ error: "You cannot verify this payment" });
+    if (!isOwner && !isStaff) return res.status(403).json({ success: false, message: "You cannot verify this payment" });
 
     const result = await verifyChapaPayment(verificationReference);
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return res.status(result.status).json({ success: false, message: result.message });
     return res.json({
       success: true,
       message: result.refundOrderIds.length
@@ -227,9 +229,9 @@ router.post("/verify", requireAuth, async (req, res) => {
     console.error("Payment verification error:", error.response?.data || error.message);
     // Chapa answers 4xx when the payment does not exist or is not finished yet.
     if (error.response && error.response.status >= 400 && error.response.status < 500) {
-      return res.status(400).json({ error: "This payment was not found or is not completed yet." });
+      return res.status(400).json({ success: false, message: "This payment was not found or is not completed yet." });
     }
-    return res.status(500).json({ error: "Server error verifying payment" });
+    return res.status(500).json({ success: false, message: "Server error verifying payment" });
   }
 });
 

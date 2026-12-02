@@ -3,15 +3,16 @@ import axios from "axios";
 
 const initialState = {
   users: [],
+  pagination: { page: 1, limit: 20, total: 0 },
   loading: false,
   error: null,
 };
 
 export const fetchAllUsers = createAsyncThunk(
   "factmanUsers/fetchAll",
-  async () => {
-    const response = await axios.get("/api/factman/users");
-    return response.data.data;
+  async (page = 1) => {
+    const response = await axios.get("/api/factman/users", { params: { page, limit: 20 } });
+    return response.data;
   }
 );
 
@@ -76,7 +77,8 @@ const factmanUsersSlice = createSlice({
       })
       .addCase(fetchAllUsers.fulfilled, (state, action) => {
         state.loading = false;
-        state.users = action.payload;
+        state.users = action.payload.data;
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(fetchAllUsers.rejected, (state, action) => {
         state.loading = false;

@@ -16,13 +16,15 @@ import {
 } from "@/store/admin/users-slice";
 import { useToast } from "@/components/ui/use-toast";
 import { Search } from "lucide-react"; // Import search icon
+import PaginationControls from "@/components/common/pagination-controls";
 
 export default function AdminUsers() {
   const dispatch = useDispatch();
-  const { users, loading, error } = useSelector((state) => state.adminUsers);
+  const { users, loading, error, pagination } = useSelector((state) => state.adminUsers);
   const { toast } = useToast();
   const currentUser = useSelector((state) => state.auth?.user); // Get current logged-in user
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
   const [editingUser, setEditingUser] = useState(null);
   const [selectedRole, setSelectedRole] = useState("all");
   const [searchTerm, setSearchTerm] = useState(""); // New state for search term
@@ -34,8 +36,8 @@ export default function AdminUsers() {
   });
 
   useEffect(() => {
-    dispatch(fetchAllUsers());
-  }, [dispatch]);
+    dispatch(fetchAllUsers(page));
+  }, [dispatch, page]);
   
   const resetForm = () => {
     setFormData({ userName: "", email: "", password: "", role: "buyer" });
@@ -246,6 +248,7 @@ export default function AdminUsers() {
           className="text-lg"
         />
       </div>
+      <PaginationControls {...pagination} onPageChange={setPage} />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

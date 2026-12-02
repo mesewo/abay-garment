@@ -1,4 +1,5 @@
 import express from "express";
+import { validateObjectId } from "../../middleware/validate.js";
 import {
   getAllOrdersOfSeller,
   getOrderDetailsForSeller,
@@ -12,9 +13,9 @@ const router = express.Router();
 router.get("/get", getAllOrdersOfSeller);
 
 // Get details for a specific order
-router.get("/details/:id", getOrderDetailsForSeller);
+router.get("/details/:id", validateObjectId("id"), getOrderDetailsForSeller);
 
 // Update order status
-router.put("/update/:id", updateOrderStatusForSeller);
+router.put("/update/:id", validateObjectId("id"), updateOrderStatusForSeller);
 
 export default router;

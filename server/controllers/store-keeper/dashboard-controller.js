@@ -39,7 +39,7 @@ export const getStorekeeperDashboardStats = async (req, res) => {
     });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    res.status(500).json({ success: false, message: "Failed to fetch dashboard stats" });
   }
 };
 

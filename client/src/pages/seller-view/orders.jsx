@@ -70,7 +70,7 @@ export default function SellerOrders() {
       setScannedOrder({ ...scannedOrder, isQRVerified: true });
     } catch (error) {
       toast({
-        title: error.response?.data?.error || "Could not verify this order",
+        title: error.response?.data?.message || "Could not verify this order",
         variant: "destructive",
       });
     } finally {

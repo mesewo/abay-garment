@@ -2,6 +2,7 @@
 import mongoose from 'mongoose';
 import Store from '../../models/Store.js';
 import User from '../../models/User.js';
+import { getPagination } from '../../middleware/validate.js';
 
 const resolveAssignedSellers = async (assignedSellers) => {
   if (
@@ -112,25 +113,28 @@ export const updateStoreSellers = async (req, res) => {
 // Get all stores
 export const getStores = async (req, res) => {
   try {
-    const stores = await Store.find();
-    // For each store, find sellers assigned to it
-    const storesWithSellers = await Promise.all(
-      stores.map(async (store) => {
-        // Defensive: Only find sellers if store._id exists
-        let sellers = [];
-        try {
-          sellers = await User.find({ store: store._id, role: 'seller' })
-            .select('userName email');
-        } catch (err) {
-          console.error(`Error finding sellers for store ${store._id}:`, err);
-        }
-        return { ...store.toObject(), sellers };
-      })
-    );
-    res.status(200).json(storesWithSellers);
+    const { page, limit, skip } = getPagination(req.query);
+    const [stores, total] = await Promise.all([
+      Store.aggregate([
+        { $sort: { createdAt: -1 } },
+        { $skip: skip },
+        { $limit: limit },
+        { $lookup: {
+          from: User.collection.name,
+          let: { storeId: '$_id' },
+          pipeline: [
+            { $match: { $expr: { $and: [{ $eq: ['$store', '$$storeId'] }, { $eq: ['$role', 'seller'] }] } } },
+            { $project: { userName: 1, email: 1 } },
+          ],
+          as: 'sellers',
+        } },
+      ]),
+      Store.countDocuments({}),
+    ]);
+    res.status(200).json({ success: true, data: stores, page, limit, total });
   } catch (error) {
     console.error("getStores error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ success: false, message: 'Failed to fetch stores' });
   }
 };
 
@@ -141,7 +145,7 @@ export const getStoreById = async (req, res) => {
     const store = await Store.findById(storeId);
 
     if (!store) {
-      return res.status(404).json({ message: 'Store not found' });
+      return res.status(404).json({ success: false, message: 'Store not found' });
     }
 
     // Find all sellers associated with this store
@@ -153,7 +157,8 @@ export const getStoreById = async (req, res) => {
 
     res.status(200).json(storeWithSellers);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('getStoreById error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch store' });
   }
 };
 
@@ -161,9 +166,9 @@ export const getStoreById = async (req, res) => {
 export const updateStore = async (req, res) => {
   try {
     const store = await Store.findById(req.params.id);
-    if (!store) return res.status(404).json({ message: 'Store not found' });
+    if (!store) return res.status(404).json({ success: false, message: 'Store not found' });
     if (String(store.createdBy) !== String(req.user.id)) {
-      return res.status(403).json({ message: 'Forbidden' });
+      return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     const editableFields = ['name', 'location', 'description', 'image'];
     for (const field of editableFields) {
@@ -172,7 +177,8 @@ export const updateStore = async (req, res) => {
     await store.save();
     res.status(200).json(store);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('updateStore error:', error);
+    res.status(400).json({ success: false, message: 'Could not update store' });
   }
 };
 
@@ -180,13 +186,14 @@ export const updateStore = async (req, res) => {
 export const deleteStore = async (req, res) => {
   try {
     const store = await Store.findById(req.params.id);
-    if (!store) return res.status(404).json({ message: 'Store not found' });
+    if (!store) return res.status(404).json({ success: false, message: 'Store not found' });
     if (String(store.createdBy) !== String(req.user.id)) {
-      return res.status(403).json({ message: 'Forbidden' });
+      return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     await store.deleteOne();
-    res.status(200).json({ message: 'Store deleted successfully' });
+    res.status(200).json({ success: true, message: 'Store deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('deleteStore error:', error);
+    res.status(500).json({ success: false, message: 'Could not delete store' });
   }
 };

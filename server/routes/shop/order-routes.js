@@ -1,4 +1,6 @@
 import express from "express";
+import { z } from "zod";
+import { validate, validateObjectId, objectIdSchema } from "../../middleware/validate.js";
 import {
   createOrder,
   getAllOrdersByUser,
@@ -7,8 +9,14 @@ import {
 
 const router = express.Router();
 
-router.post("/create", createOrder);
-router.get("/user/:userId", getAllOrdersByUser);
-router.get("/details/:id", getOrderDetails);
+router.post("/create", validate({ body: z.object({
+  cartId: objectIdSchema.optional(),
+  requestId: objectIdSchema.optional(),
+  cartItems: z.array(z.object({ productId: objectIdSchema, storeId: objectIdSchema, quantity: z.coerce.number().int().positive() }).passthrough()).min(1),
+  addressInfo: z.object({ address: z.string().min(1), city: z.string().min(1), pincode: z.string().min(1), phone: z.string().min(1) }).passthrough(),
+  paymentMethod: z.enum(["cash", "chapa"]).optional(),
+}).passthrough() }), createOrder);
+router.get("/user/:userId", validate({ params: z.object({ userId: objectIdSchema }).passthrough() }), getAllOrdersByUser);
+router.get("/details/:id", validateObjectId("id"), getOrderDetails);
 
 export default router;

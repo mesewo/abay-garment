@@ -1,12 +1,14 @@
 import Product from "../../models/Product.js";
 import StoreProduct from "../../models/StoreProduct.js";
 import mongoose from "mongoose";
+import { getPagination } from "../../middleware/validate.js";
 
 export const getFilteredProducts = async (req, res) => {
   try {
     const { category = [], brand = [], sortBy = "price-lowtohigh" } = req.query;
 
     let filters = {};
+    if (Product.schema.path("isActive")) filters.isActive = true;
     if (req.query.sellerId) {
       filters.seller = req.query.sellerId;
     }
@@ -39,11 +41,18 @@ export const getFilteredProducts = async (req, res) => {
         break;
     }
     
-    const products = await Product.find(filters).sort(sort);
+    const { page, limit, skip } = getPagination(req.query);
+    const [products, total] = await Promise.all([
+      Product.find(filters).sort(sort).skip(skip).limit(limit),
+      Product.countDocuments(filters),
+    ]);
 
     res.status(200).json({
       success: true,
       data: products,
+      page,
+      limit,
+      total,
     });
   } catch (error) {
     console.error(error);
@@ -110,9 +119,18 @@ export const getPublicStoreProducts = async (req, res) => {
     }
 
     // REMOVE quantity filter so all products for the store are shown
-    const storeProducts = await StoreProduct.find({ store: storeId })
+    const { page, limit, skip } = getPagination(req.query);
+    const activeProducts = Product.schema.path("isActive")
+      ? await Product.find({ isActive: true }).select("_id")
+      : null;
+    const query = { store: storeId };
+    if (activeProducts) query.product = { $in: activeProducts.map((product) => product._id) };
+    const [storeProducts, total] = await Promise.all([
+      StoreProduct.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit)
       .populate("product")
-      .populate("store");
+      .populate("store"),
+      StoreProduct.countDocuments(query),
+    ]);
 
     const products = storeProducts.map(sp => ({
       ...(sp.product ? sp.product.toObject() : {}),
@@ -121,7 +139,7 @@ export const getPublicStoreProducts = async (req, res) => {
       totalStock: sp.quantity,
     }));
 
-    res.status(200).json({ success: true, data: products });
+    res.status(200).json({ success: true, data: products, page, limit, total });
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: "Server error" });

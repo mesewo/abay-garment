@@ -11,14 +11,17 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Search, Check, RefreshCw} from "lucide-react";
+import PaginationControls from "@/components/common/pagination-controls";
 
 export default function StoreKeeperStores() {
   const dispatch = useDispatch();
   const stores = useSelector((state) => state.storeKeeperStore.stores || []);
+  const pagination = useSelector((state) => state.storeKeeperStore.pagination);
   const storeStatus = useSelector((state) => state.storeKeeperStore.status || "idle");
   const error = useSelector((state) => state.storeKeeperStore.error || null);
 
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
   const [editingStore, setEditingStore] = useState(null);
   const [formData, setFormData] = useState({ name: "", location: "", assignedSellers: [], image: "" });
   const [searchTerm, setSearchTerm] = useState("");
@@ -29,10 +32,8 @@ export default function StoreKeeperStores() {
 
   // Fetch stores
   useEffect(() => {
-    if (storeStatus === "idle") {
-      dispatch(fetchStores());
-    }
-  }, [storeStatus, dispatch]);
+    dispatch(fetchStores(page));
+  }, [dispatch, page]);
 
   // Fetch all sellers once on component mount
   useEffect(() => {
@@ -150,7 +151,7 @@ export default function StoreKeeperStores() {
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
-      <Button variant="outline" onClick={() => dispatch(fetchStores())} size="icon">
+      <Button variant="outline" onClick={() => dispatch(fetchStores(page))} size="icon">
         <RefreshCw className="h-5 w-5" />
       </Button>
     </div>
@@ -220,6 +221,7 @@ export default function StoreKeeperStores() {
           </tbody>
         </table>
       </div>
+      <PaginationControls {...pagination} onPageChange={setPage} />
 
       {/* Add/Edit Store Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>

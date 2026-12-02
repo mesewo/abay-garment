@@ -22,10 +22,12 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Search } from "lucide-react";
+import PaginationControls from "@/components/common/pagination-controls";
 
 function AdminOrdersView() {
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
-  const { orderList, orderDetails, loading } = useSelector((state) => state.adminOrder || {});
+  const [page, setPage] = useState(1);
+  const { orderList, orderDetails, loading, pagination } = useSelector((state) => state.adminOrder || {});
   const dispatch = useDispatch();
 
   // Filter states
@@ -38,11 +40,11 @@ function AdminOrdersView() {
   }
 
   useEffect(() => {
-    dispatch(getAllOrdersForAdmin());
-  }, [dispatch]);
+    dispatch(getAllOrdersForAdmin(page));
+  }, [dispatch, page]);
 
   const handleRefresh = () => {
-    dispatch(getAllOrdersForAdmin());
+    dispatch(getAllOrdersForAdmin(page));
   };
 
   // Calculate counts for status and time filters
@@ -309,6 +311,7 @@ function AdminOrdersView() {
           </TableBody>
         </Table>
       </CardContent>
+      <PaginationControls {...pagination} onPageChange={setPage} />
     </Card>
   );
 }

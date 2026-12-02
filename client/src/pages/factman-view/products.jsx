@@ -26,6 +26,7 @@ import {
   editProduct,
   fetchAllProducts,
 } from "@/store/factman/products-slice";
+import PaginationControls from "@/components/common/pagination-controls";
 
 // Helper for date filtering
 function isWithinSelectedDateRange(productDate, dateRange) {
@@ -111,8 +112,9 @@ function FactmanProducts() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedDateRange, setSelectedDateRange] = useState("");
   const [selectedMainCategory, setSelectedMainCategory] = useState(null);
+  const [page, setPage] = useState(1);
 
-  const { productList } = useSelector((state) => state.factmanProducts);
+  const { productList, pagination } = useSelector((state) => state.factmanProducts);
   const dispatch = useDispatch();
   const { toast } = useToast();
 
@@ -145,7 +147,7 @@ function FactmanProducts() {
 
     productAction.then((data) => {
       if (data?.payload?.success) {
-        dispatch(fetchAllProducts());
+        dispatch(fetchAllProducts(page));
         setIsCreateProductDialogOpen(false);
         setProductFormData(initialProductFormData);
         
@@ -168,7 +170,7 @@ function FactmanProducts() {
     }
     dispatch(deleteProduct(productId)).then((data) => {
       if (data?.payload?.success) {
-        dispatch(fetchAllProducts());
+        dispatch(fetchAllProducts(page));
         toast({
           title: "Product deleted successfully",
         });
@@ -200,8 +202,8 @@ function FactmanProducts() {
   }
 
   useEffect(() => {
-    dispatch(fetchAllProducts());
-  }, [dispatch]);
+    dispatch(fetchAllProducts(page));
+  }, [dispatch, page]);
 
   const allProducts = productList || [];
 
@@ -409,6 +411,7 @@ function FactmanProducts() {
           </div>
         </div>
       )}
+      <PaginationControls {...pagination} onPageChange={setPage} />
 
       {/* Add Product Sheet */}
       <Sheet

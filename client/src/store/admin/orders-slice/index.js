@@ -3,14 +3,15 @@ import axios from "axios";
 
 const initialState = {
   orderList: [],
+  pagination: { page: 1, limit: 20, total: 0 },
   orderDetails: null,
 };
 
 export const getAllOrdersForAdmin = createAsyncThunk(
   "/order/getAllOrdersForAdmin",
-  async () => {
+  async (page = 1) => {
     const response = await axios.get(
-      `/api/admin/orders/get`
+      `/api/admin/orders/get`, { params: { page, limit: 20 } }
     );
 
     return response.data;
@@ -60,6 +61,7 @@ const adminOrderSlice = createSlice({
       .addCase(getAllOrdersForAdmin.fulfilled, (state, action) => {
         state.isLoading = false;
         state.orderList = action.payload.data;
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(getAllOrdersForAdmin.rejected, (state) => {
         state.isLoading = false;

@@ -1,4 +1,5 @@
 import express from "express";
+import { validateObjectId, validate, paginationQuerySchema } from "../../middleware/validate.js";
 import {
   getAllUsers,
   blockUser,
@@ -10,11 +11,11 @@ import {
 
 const router = express.Router();
 
-router.get("/", getAllUsers);
+router.get("/", validate({ query: paginationQuerySchema() }), getAllUsers);
 router.post("/", createUser); 
-router.put("/:id", updateUser);
-router.delete("/:id", deleteUser); 
-router.put("/block/:id", blockUser);
-router.put("/unblock/:id", unblockUser);
+router.put("/:id", validateObjectId("id"), updateUser);
+router.delete("/:id", validateObjectId("id"), deleteUser);
+router.put("/block/:id", validateObjectId("id"), blockUser);
+router.put("/unblock/:id", validateObjectId("id"), unblockUser);
 
 export default router;

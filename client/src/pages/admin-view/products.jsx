@@ -3,17 +3,19 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Fragment, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchAllProducts } from "@/store/admin/products-slice";
+import PaginationControls from "@/components/common/pagination-controls";
 
 function AdminProducts() {
   const [openProductDetailsDialog, setOpenProductDetailsDialog] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [page, setPage] = useState(1);
 
-  const { productList } = useSelector((state) => state.adminProducts);
+  const { productList, pagination } = useSelector((state) => state.adminProducts);
   const dispatch = useDispatch();
 
   useEffect(() => {
-    dispatch(fetchAllProducts());
-  }, [dispatch]);
+    dispatch(fetchAllProducts(page));
+  }, [dispatch, page]);
 
   function handleSeeDetails(product) {
     setSelectedProduct(product);
@@ -33,6 +35,7 @@ function AdminProducts() {
             ))
           : null}
       </div>
+      <PaginationControls {...pagination} onPageChange={setPage} />
       <Sheet
         open={openProductDetailsDialog}
         onOpenChange={() => {

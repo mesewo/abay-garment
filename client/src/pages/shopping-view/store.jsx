@@ -13,6 +13,7 @@ import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { getAllFeedback } from "@/store/shop/feedback-slice";
 import ShoppingHeader from "@/components/shopping-view/header";
 import ShoppingFooter from "@/components/shopping-view/footer";
+import PaginationControls from "@/components/common/pagination-controls";
 
 const categories = [
   { id: "men", label: "Men" },
@@ -23,7 +24,7 @@ const categories = [
 function StorePage() {
   const { storeId } = useParams();
   const dispatch = useDispatch();
-  const { storeProducts, isLoading, productDetails } = useSelector(
+  const { storeProducts, isLoading, productDetails, storePagination } = useSelector(
     (state) => state.shopProducts
   );
   const { storeInfo, status: storeStatus } = useSelector(
@@ -32,6 +33,7 @@ function StorePage() {
   const { user } = useSelector((state) => state.auth);
   const { toast } = useToast();
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
+  const [page, setPage] = useState(1);
 
   const [filters, setFilters] = useState({ category: [] });
   const [searchValue, setSearchValue] = useState("");
@@ -39,9 +41,9 @@ function StorePage() {
   useEffect(() => {
     if (storeId) {
       dispatch(fetchStoreById(storeId));
-      dispatch(fetchPublicStoreProducts(storeId));
+      dispatch(fetchPublicStoreProducts({ storeId, page }));
     }
-  }, [dispatch, storeId]);
+  }, [dispatch, storeId, page]);
 
   useEffect(() => {
     if (productDetails !== null) setOpenDetailsDialog(true);
@@ -274,7 +276,8 @@ function StorePage() {
         </div>
 
         {/* Product Details Modal */}
-        <ProductDetailsDialog
+      <PaginationControls {...storePagination} onPageChange={setPage} />
+      <ProductDetailsDialog
           open={openDetailsDialog}
           setOpen={setOpenDetailsDialog}
           storeId={storeId}

@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import PaginationControls from "@/components/common/pagination-controls";
 
 const mainCategories = ["men", "women", "kids"];
 
@@ -86,6 +87,8 @@ export default function StorekeeperProductRequests() {
   const dispatch = useDispatch();
   const { toast } = useToast();
   const requests = useSelector((state) => state.productRequest.allRequests || []);
+  const pagination = useSelector((state) => state.productRequest.pagination);
+  const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [requestorFilter, setRequestorFilter] = useState("all");
@@ -98,8 +101,8 @@ export default function StorekeeperProductRequests() {
   const [expandedBuyer, setExpandedBuyer] = useState(null);
 
   useEffect(() => {
-    dispatch(fetchAllRequests());
-  }, [dispatch]);
+    dispatch(fetchAllRequests(page));
+  }, [dispatch, page]);
 
   // Group all requests by seller (not buyer)
   const groupedSellerRequests = requests
@@ -223,7 +226,7 @@ export default function StorekeeperProductRequests() {
         description: "Product request approved successfully.",
         variant: "success",
       });
-      dispatch(fetchAllRequests());
+  dispatch(fetchAllRequests(page));
     } else if (
       result.type.endsWith("/rejected") &&
       result.error?.message?.includes("Not enough factory stock")
@@ -244,12 +247,12 @@ export default function StorekeeperProductRequests() {
 
   const handleReject = async (requestId) => {
     await dispatch(rejectRequest(requestId));
-    dispatch(fetchAllRequests());
+  dispatch(fetchAllRequests(page));
   };
 
   const handleMarkDelivered = async (requestId) => {
     await dispatch(markRequestDelivered(requestId));
-    dispatch(fetchAllRequests());
+    dispatch(fetchAllRequests(page));
   };
 
   const getStatusBadge = (status) => {
@@ -381,7 +384,7 @@ export default function StorekeeperProductRequests() {
                 setRequestorFilter("all");
                 setCategoryFilter("all");
                 setTimeRange("all");
-                dispatch(fetchAllRequests());
+                dispatch(fetchAllRequests(page));
               }}
               className="shrink-0 h-11 px-4 text-base"
             >
@@ -817,6 +820,7 @@ export default function StorekeeperProductRequests() {
           </div>
         )}
       </div>
+      <PaginationControls {...pagination} onPageChange={setPage} />
     </div>
   );
 }

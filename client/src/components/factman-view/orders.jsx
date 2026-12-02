@@ -22,9 +22,11 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Search } from "lucide-react";
+import PaginationControls from "@/components/common/pagination-controls";
 
 function FactmanOrderView() {
-  const { orderList, orderDetails, isLoading: loading } = useSelector(
+  const [page, setPage] = useState(1);
+  const { orderList, orderDetails, isLoading: loading, pagination } = useSelector(
     (state) => state.factmanOrders || {}
   );
   const dispatch = useDispatch();
@@ -39,11 +41,11 @@ function FactmanOrderView() {
   }
 
   useEffect(() => {
-    dispatch(getAllOrdersForFactman());
-  }, [dispatch]);
+    dispatch(getAllOrdersForFactman(page));
+  }, [dispatch, page]);
 
   const handleRefresh = () => {
-    dispatch(getAllOrdersForFactman());
+    dispatch(getAllOrdersForFactman(page));
   };
 
   // Calculate counts for status and time filters
@@ -323,6 +325,7 @@ function FactmanOrderView() {
           </TableBody>
         </Table>
       </CardContent>
+      <PaginationControls {...pagination} onPageChange={setPage} />
     </Card>
   );
 }

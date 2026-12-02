@@ -24,4 +24,7 @@ const productRequestSchema = new mongoose.Schema({
   reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true });
 
+productRequestSchema.index({ status: 1 });
+productRequestSchema.index({ seller: 1 });
+
 export default mongoose.models.ProductRequest || mongoose.model("ProductRequest", productRequestSchema);

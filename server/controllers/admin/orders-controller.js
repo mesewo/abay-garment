@@ -1,13 +1,21 @@
 import Order from "../../models/Order.js";
 import { changeOrderStatus } from "../../helpers/order-status.js";
+import { getPagination } from "../../middleware/validate.js";
 
 export const getAllOrdersOfAllUsers = async (req, res) => {
   try {
-    const orders = await Order.find({}).sort({ createdAt: -1 });
+    const { page, limit, skip } = getPagination(req.query);
+    const [orders, total] = await Promise.all([
+      Order.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Order.countDocuments({}),
+    ]);
 
     res.status(200).json({
       success: true,
       data: orders,
+      page,
+      limit,
+      total,
     });
   } catch (e) {
     console.log(e);

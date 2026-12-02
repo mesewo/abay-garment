@@ -1,4 +1,5 @@
 import express from "express";
+import { validateObjectId } from "../../middleware/validate.js";
 import {
   submitFeedback,
   getMyFeedback,
@@ -15,6 +16,6 @@ router.get("/my-feedback", authMiddleware, getMyFeedback);
 
 // Public reads
 router.get("/", getAllFeedback);
-router.get("/:productId", getProductFeedback);
+router.get("/:productId", validateObjectId("productId"), getProductFeedback);
 
 export default router;

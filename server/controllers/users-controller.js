@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import { getPagination, passwordSchema } from "../middleware/validate.js";
 
 export const ROLE_VALUES = [
   "admin",
@@ -26,8 +27,12 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
     try {
       const query =
         req.user.role === "admin" ? {} : { role: { $in: visibleRoles } };
-      const users = await User.find(query).sort({ createdAt: -1 });
-      return res.status(200).json({ success: true, data: users });
+      const { page, limit, skip } = getPagination(req.query);
+      const [users, total] = await Promise.all([
+        User.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+        User.countDocuments(query),
+      ]);
+      return res.status(200).json({ success: true, data: users, page, limit, total });
     } catch (error) {
       console.error("Get users error:", error);
       return res.status(500).json({ success: false, message: "Server error" });
@@ -84,10 +89,10 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
           message: "You cannot create a user with that role.",
         });
       }
-      if (typeof password !== "string" || password.length < 6) {
+      if (!passwordSchema.safeParse(password).success) {
         return res.status(400).json({
           success: false,
-          message: "Password must be at least 6 characters.",
+          message: "Password must be 8 to 72 characters.",
         });
       }
 

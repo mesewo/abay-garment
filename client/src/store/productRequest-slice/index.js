@@ -28,8 +28,9 @@ export const fetchMyRequests = createAsyncThunk(
 // Storekeeper actions
 export const fetchAllRequests = createAsyncThunk(
   "productRequest/fetchAllRequests",
-  async () => {
+  async (page = 1) => {
     const res = await axios.get("/api/product-requests", {
+      params: { page, limit: 20 },
       withCredentials: true,
     });
     return res.data;
@@ -92,6 +93,7 @@ const productRequestSlice = createSlice({
   initialState: {
     myRequests: [],
     allRequests: [],
+    pagination: { page: 1, limit: 20, total: 0 },
     bulkOrders: [],
     status: "idle",
     error: null,
@@ -108,6 +110,7 @@ const productRequestSlice = createSlice({
       })
       .addCase(fetchAllRequests.fulfilled, (state, action) => {
         state.allRequests = action.payload.requests || [];
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(approveRequest.fulfilled, (state, action) => {
         const updated = action.payload;

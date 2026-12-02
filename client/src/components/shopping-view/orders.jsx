@@ -41,7 +41,7 @@ function ShoppingOrders() {
       if (user?.id) dispatch(getAllOrdersByUserId(user.id));
     } catch (error) {
       toast({
-        title: error.response?.data?.error || "Could not confirm this payment.",
+        title: error.response?.data?.message || "Could not confirm this payment.",
         variant: "destructive",
       });
     }

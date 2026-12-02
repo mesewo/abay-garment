@@ -8,4 +8,7 @@ const storeProductSchema = new mongoose.Schema({
   lastRestocked: { type: Date, default: Date.now },
 }, { timestamps: true });
 
+storeProductSchema.index({ product: 1, store: 1 }, { unique: true });
+storeProductSchema.index({ seller: 1 });
+
 export default mongoose.models.StoreProduct || mongoose.model("StoreProduct", storeProductSchema);

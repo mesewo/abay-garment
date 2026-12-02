@@ -3,8 +3,8 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 // Async thunk to fetch stores
-export const fetchStores = createAsyncThunk('store/fetchStores', async () => {
-  const response = await axios.get('/api/storekeeper/stores');
+export const fetchStores = createAsyncThunk('store/fetchStores', async (page = 1) => {
+  const response = await axios.get('/api/storekeeper/stores', { params: { page, limit: 20 } });
   return response.data;
 });
 
@@ -35,6 +35,7 @@ const StoreKeeperStoreSlice = createSlice({
   name: 'store',
   initialState: {
     stores: [],
+    pagination: { page: 1, limit: 20, total: 0 },
     status: 'idle',
     error: null,
   },
@@ -46,7 +47,8 @@ const StoreKeeperStoreSlice = createSlice({
       })
       .addCase(fetchStores.fulfilled, (state, action) => {
         state.status = 'succeeded';
-        state.stores = action.payload;
+        state.stores = action.payload.data || [];
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(fetchStores.rejected, (state, action) => {
         state.status = 'failed';

@@ -4,6 +4,7 @@ import axios from "axios";
 const initialState = {
   isLoading: false,
   productList: [],
+  pagination: { page: 1, limit: 20, total: 0 },
 };
 
 export const addNewProduct = createAsyncThunk(
@@ -25,9 +26,9 @@ export const addNewProduct = createAsyncThunk(
 
 export const fetchAllProducts = createAsyncThunk(
   "/products/fetchAllProducts",
-  async () => {
+  async (page = 1) => {
     const result = await axios.get(
-      `/api/admin/products/get`
+      `/api/admin/products/get`, { params: { page, limit: 20 } }
     );
 
     return result?.data;
@@ -74,6 +75,7 @@ const AdminProductsSlice = createSlice({
       .addCase(fetchAllProducts.fulfilled, (state, action) => {
         state.isLoading = false;
         state.productList = action.payload.data;
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
       .addCase(fetchAllProducts.rejected, (state, action) => {
         state.isLoading = false;

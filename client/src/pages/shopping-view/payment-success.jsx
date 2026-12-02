@@ -60,7 +60,7 @@ export default function PaymentSuccess() {
               : { latest: true }),
         });
         if (!data.success || !data.orderIds?.length) {
-          setError(data.error || "We could not verify this payment.");
+          setError(data.message || "We could not verify this payment.");
           setStatus(null);
           return;
         }
@@ -75,7 +75,7 @@ export default function PaymentSuccess() {
         dispatch(clearBulkCart());
       } catch (err) {
         setError(
-          err.response?.data?.error || "Failed to verify payment. Please contact support."
+          err.response?.data?.message || "Failed to verify payment. Please contact support."
         );
         setStatus(null);
       }

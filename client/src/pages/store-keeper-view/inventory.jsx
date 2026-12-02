@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { fetchInventory, updateStock } from "@/store/store-keeper/inventory-slice";
+import PaginationControls from "@/components/common/pagination-controls";
 
 
 // Helper for time filtering
@@ -49,17 +50,19 @@ export default function InventoryManagement() {
   const dispatch = useDispatch();
   const inventory = useSelector(state => state.inventory.inventory || []);
   const loading = useSelector(state => state.inventory.loading);
+  const pagination = useSelector(state => state.inventory.pagination);
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const filter = params.get("filter");
   const [quantities, setQuantities] = useState({});
+  const [page, setPage] = useState(1);
   const [category, setCategory] = useState("all");
   const [timeRange, setTimeRange] = useState("all");
   const [status, setStatus] = useState("all");
 
   useEffect(() => {
-    dispatch(fetchInventory(filter === "low-stock" ? "low-stock" : ""));
-  }, [dispatch, filter]);
+    dispatch(fetchInventory({ filter: filter === "low-stock" ? "low-stock" : "", page }));
+  }, [dispatch, filter, page]);
 
   // Category counts
   const categories = ["women", "men", "kids"];
@@ -211,6 +214,7 @@ export default function InventoryManagement() {
           </Table>
         )}
       </Card>
+      <PaginationControls {...pagination} onPageChange={setPage} />
     </div>
   );
 }

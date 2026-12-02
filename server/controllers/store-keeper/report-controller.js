@@ -1,7 +1,6 @@
 import Order from "../../models/Order.js";
-// import Product from "../../models/Product.js";
 import User from "../../models/User.js";
-import StoreProduct from "../../models/StoreProduct.js"; // If you have a StoreProduct model
+// import Product from "../../models/Product.js";
 
 // Sales trend for storekeeper
 export const generateSalesTrendReport = async (req, res) => {
@@ -27,37 +26,47 @@ export const generateSalesTrendReport = async (req, res) => {
     ]);
     res.json(salesTrend);
   } catch (e) {
-    res.status(500).json({ message: "Failed to generate sales trend report" });
+    res.status(500).json({ success: false, message: "Failed to generate sales trend report" });
   }
 };
 
 export const generateInventoryReport = async (req, res) => {
   try {
-    const sellers = await User.find({ role: "seller" }).select("_id userName email");
-    const sellersWithProducts = await Promise.all(
-      sellers.map(async (seller) => {
-        // Find all StoreProduct entries for this seller
-        const storeProducts = await StoreProduct.find({ seller: seller._id }).populate("product");
-        const products = storeProducts
-          .filter(sp => sp.product)
-          .map(sp => ({
-            _id: sp.product._id,
-            title: sp.product.title,
-            totalStock: sp.product.totalStock,
-            lowStockThreshold: sp.product.lowStockThreshold,
-            image: sp.product.image
-          }));
-        return {
-          _id: seller._id,
-          userName: seller.userName,
-          email: seller.email,
-          products
-        };
-      })
-    );
+    const sellersWithProducts = await User.aggregate([
+      { $match: { role: "seller" } },
+      {
+        $lookup: {
+          from: "storeproducts",
+          let: { sellerId: "$_id" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$seller", "$$sellerId"] } } },
+            {
+              $lookup: {
+                from: "products",
+                localField: "product",
+                foreignField: "_id",
+                as: "product",
+              },
+            },
+            { $unwind: "$product" },
+            {
+              $project: {
+                _id: "$product._id",
+                title: "$product.title",
+                totalStock: "$product.totalStock",
+                lowStockThreshold: "$product.lowStockThreshold",
+                image: "$product.image",
+              },
+            },
+          ],
+          as: "products",
+        },
+      },
+      { $project: { _id: 1, userName: 1, email: 1, products: 1 } },
+    ]);
     res.json(sellersWithProducts);
   } catch (e) {
     console.error("Inventory report error:", e);
-    res.status(500).json({ message: "Failed to generate inventory report" });
+    res.status(500).json({ success: false, message: "Failed to generate inventory report" });
   }
 };

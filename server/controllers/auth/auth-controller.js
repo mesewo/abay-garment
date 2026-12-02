@@ -11,9 +11,11 @@ import {
   clearAuthCookieOptions,
 } from "../../middleware/auth.js";
 import { sendMail, sendOtpEmail } from "../../utils/mailer.js";
+import { passwordSchema } from "../../middleware/validate.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
+const DUMMY_PASSWORD_HASH = bcrypt.hash("dummy-password-for-timing", 12);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const normalizeEmail = (email) =>
@@ -48,18 +50,15 @@ export const registerUser = async (req, res) => {
     if (!EMAIL_REGEX.test(normalizedEmail)) {
       return res.status(400).json({ success: false, message: "Please enter a valid email." });
     }
-    if (!password || typeof password !== "string" || password.length < 6) {
+    if (!passwordSchema.safeParse(password).success) {
       return res
         .status(400)
-        .json({ success: false, message: "Password must be at least 6 characters." });
+        .json({ success: false, message: "Password must be 8 to 72 characters." });
     }
 
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: "User already exists with the same email! Please try again",
-      });
+      return res.status(200).json({ success: true, message: "If this email can be registered, we sent a code." });
     }
 
     const hashPassword = await bcrypt.hash(password, 12);
@@ -82,7 +81,7 @@ export const registerUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Please verify your email with the OTP sent.",
+      message: "If this email can be registered, we sent a code.",
     });
   } catch (error) {
     console.error("Register error:", error);
@@ -103,11 +102,9 @@ export const loginUser = async (req, res) => {
     }
 
     const checkUser = await User.findOne({ email: normalizedEmail });
-    if (!checkUser) {
-      return res.status(401).json({
-        success: false,
-        message: "User doesn't exist! Please register first",
-      });
+    const checkPasswordMatch = await bcrypt.compare(password, checkUser?.password || await DUMMY_PASSWORD_HASH);
+    if (!checkUser || !checkUser.password || !checkPasswordMatch) {
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
     if (checkUser.isBlocked) {
@@ -115,21 +112,6 @@ export const loginUser = async (req, res) => {
         success: false,
         message: "Your account has been blocked. Please contact support.",
         isBlocked: true,
-      });
-    }
-
-    if (!checkUser.password) {
-      return res.status(400).json({
-        success: false,
-        message: "This account uses Google sign-in. Please continue with Google.",
-      });
-    }
-
-    const checkPasswordMatch = await bcrypt.compare(password, checkUser.password);
-    if (!checkPasswordMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Incorrect password! Please try again",
       });
     }
 
@@ -293,10 +275,10 @@ export const resetPassword = async (req, res) => {
         .status(400)
         .json({ success: false, message: "Token and password are required" });
     }
-    if (typeof password !== "string" || password.length < 6) {
+    if (!passwordSchema.safeParse(password).success) {
       return res
         .status(400)
-        .json({ success: false, message: "Password must be at least 6 characters." });
+        .json({ success: false, message: "Password must be 8 to 72 characters." });
     }
 
     const hashedToken = crypto.createHash("sha256").update(token).digest("hex");

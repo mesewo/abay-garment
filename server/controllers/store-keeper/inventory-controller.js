@@ -1,5 +1,6 @@
 import Product from "../../models/Product.js";
 import InventoryLog from "../../models/InventoryLog.js";
+import { getPagination } from "../../middleware/validate.js";
 
 export const updateStock = async (req, res) => {
   try {
@@ -44,8 +45,13 @@ export const updateStock = async (req, res) => {
 
 export const getInventory = async (req, res) => {
   try {
-    const products = await Product.find();
-    return res.status(200).json({ success: true, data: products });
+    const { page, limit, skip } = getPagination(req.query);
+    const query = req.query.filter === "low-stock" ? { totalStock: { $lte: 5 } } : {};
+    const [products, total] = await Promise.all([
+      Product.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Product.countDocuments(query),
+    ]);
+    return res.status(200).json({ success: true, data: products, page, limit, total });
   } catch (error) {
     console.error("Get inventory error:", error);
     return res.status(500).json({ success: false, message: "Server error" });

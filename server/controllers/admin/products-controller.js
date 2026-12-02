@@ -1,5 +1,6 @@
 import { imageUploadUtil } from "../../helpers/cloudinary.js";
 import Product from "../../models/Product.js";
+import { getPagination } from "../../middleware/validate.js";
 
 // Centralized error handling function
 const handleError = (res, error, message = "An error occurred") => {
@@ -83,10 +84,17 @@ export const addProduct = async (req, res) => {
 // Fetch all products
 export const fetchAllProducts = async (req, res) => {
   try {
-    const listOfProducts = await Product.find({});
+    const { page, limit, skip } = getPagination(req.query);
+    const [listOfProducts, total] = await Promise.all([
+      Product.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Product.countDocuments({}),
+    ]);
     res.status(200).json({
       success: true,
       data: listOfProducts,
+      page,
+      limit,
+      total,
     });
   } catch (error) {
     handleError(res, error, "Error fetching products");

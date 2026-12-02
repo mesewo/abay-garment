@@ -44,7 +44,6 @@ export const getDashboardStats = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch dashboard stats",
-      error: error.message,
     });
   }
 };

@@ -5,21 +5,20 @@ const initialState = {
   inventory: [],
   lowStockItems: [],
   loading: false,
-  error: null
+  error: null,
+  pagination: { page: 1, limit: 20, total: 0 }
 };
 
 export const fetchInventory = createAsyncThunk(
   "inventory/fetchAll",
-  async (filter = "", { rejectWithValue }) => {
+    async (args = "", { rejectWithValue }) => {
     try {
-      // Build the URL with filter if provided
+      const { filter = "", page = 1 } = typeof args === "string" ? { filter: args } : args;
       let url = "/api/storekeeper/inventory";
-      if (filter) {
-        url += `?filter=${filter}`;
-      }
-      const response = await axios.get(url);
-      // Your backend returns { success, data: [...] }
-      return response.data.data || response.data.products || [];
+      const params = new URLSearchParams({ page: String(page), limit: "20" });
+      if (filter) params.set("filter", filter);
+      const response = await axios.get(`${url}?${params}`);
+      return response.data;
     } catch (error) {
       return rejectWithValue(error.response.data.message);
     }
@@ -52,8 +51,9 @@ const StoreKeeperInventorySlice = createSlice({
       })
       .addCase(fetchInventory.fulfilled, (state, action) => {
         state.loading = false;
-        state.inventory = action.payload;
-        state.lowStockItems = action.payload.filter(
+        state.inventory = action.payload.data || [];
+        state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
+        state.lowStockItems = state.inventory.filter(
           (item) =>
             (item.totalStock ?? 0) <= (item.lowStockThreshold ?? 5)
         );

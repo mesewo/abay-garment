@@ -70,6 +70,8 @@ function ResetPassword() {
             id="password"
             name="password"
             type="password"
+            minLength={8}
+            maxLength={72}
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}

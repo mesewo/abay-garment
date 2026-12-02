@@ -307,6 +307,7 @@ duration-200"
                 id="password"
                 name="password"
                 type={showPassword ? "text" : "password"}
+                maxLength={72}
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
                 onBlur={() => handleBlur("password")}

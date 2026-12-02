@@ -1,4 +1,5 @@
 import express from "express";
+import { validateObjectId, validate, paginationQuerySchema } from "../../middleware/validate.js";
 import {
   getAllOrdersOfAllUsers,
   getOrderDetailsForAdmin,
@@ -7,8 +8,8 @@ import {
 
 const router = express.Router();
 
-router.get("/get", getAllOrdersOfAllUsers);
-router.get("/details/:id", getOrderDetailsForAdmin);
-router.put("/update/:id", updateOrderStatus);
+router.get("/get", validate({ query: paginationQuerySchema() }), getAllOrdersOfAllUsers);
+router.get("/details/:id", validateObjectId("id"), getOrderDetailsForAdmin);
+router.put("/update/:id", validateObjectId("id"), updateOrderStatus);
 
 export default router;

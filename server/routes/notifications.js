@@ -1,5 +1,6 @@
 import express from "express";
 import Notification from "../models/Notification.js";
+import { validateObjectId } from "../middleware/validate.js";
 
 const router = express.Router();
 
@@ -23,7 +24,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", validateObjectId("id"), async (req, res) => {
   try {
     const notification = await Notification.findById(req.params.id);
     if (!notification) {
