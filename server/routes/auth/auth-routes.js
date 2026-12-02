@@ -5,6 +5,7 @@ import {
   registerUser,
   loginUser,
   logoutUser,
+  logoutAllSessions,
   authMiddleware,
   googleLogin,
   forgotPassword,
@@ -21,6 +22,7 @@ const body = (shape) => z.object(shape).passthrough();
 router.post("/register", validate({ body: body({ userName: z.string().trim().min(3).max(80), email, password: passwordSchema }) }), registerUser);
 router.post("/login", validate({ body: body({ email, password: z.string().min(1).max(72) }) }), loginUser);
 router.post("/logout", validate(), logoutUser);
+router.post("/logout-all", validate(), authMiddleware, logoutAllSessions);
 router.post("/google", validate({ body: body({ credential: z.string().min(1).max(10000) }) }), googleLogin);
 router.post("/forgot-password", validate({ body: body({ email }) }), forgotPassword);
 router.post("/reset-password", validate({ body: body({ token: z.string().min(1).max(256), password: passwordSchema }) }), resetPassword);

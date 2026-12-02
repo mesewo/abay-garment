@@ -6,14 +6,25 @@ import {
 } from "../middleware/auth.js";
 
 const originalNodeEnv = process.env.NODE_ENV;
+const originalClientUrl = process.env.CLIENT_URL;
+const originalApiUrl = process.env.API_PUBLIC_URL;
+const originalTtl = process.env.JWT_EXPIRES_IN;
 
 afterEach(() => {
   if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
   else process.env.NODE_ENV = originalNodeEnv;
+  if (originalClientUrl === undefined) delete process.env.CLIENT_URL;
+  else process.env.CLIENT_URL = originalClientUrl;
+  if (originalApiUrl === undefined) delete process.env.API_PUBLIC_URL;
+  else process.env.API_PUBLIC_URL = originalApiUrl;
+  if (originalTtl === undefined) delete process.env.JWT_EXPIRES_IN;
+  else process.env.JWT_EXPIRES_IN = originalTtl;
 });
 
-test("uses secure cross-site cookies for HTTPS requests", () => {
+test("uses secure cross-site cookies when client and API sites differ", () => {
   process.env.NODE_ENV = "development";
+  process.env.CLIENT_URL = "https://shop.example.com";
+  process.env.API_PUBLIC_URL = "https://api.other-example.com";
   const req = { secure: true };
 
   assert.equal(authCookieOptions(req).secure, true);
@@ -22,8 +33,21 @@ test("uses secure cross-site cookies for HTTPS requests", () => {
   assert.equal(clearAuthCookieOptions(req).sameSite, "none");
 });
 
+test("uses lax cookies for same-site subdomains and derives max age from JWT expiry", () => {
+  process.env.NODE_ENV = "production";
+  process.env.CLIENT_URL = "https://shop.example.com";
+  process.env.API_PUBLIC_URL = "https://api.example.com";
+  process.env.JWT_EXPIRES_IN = "2h";
+
+  assert.equal(authCookieOptions({ secure: true }).secure, true);
+  assert.equal(authCookieOptions({ secure: true }).sameSite, "lax");
+  assert.equal(authCookieOptions({ secure: true }).maxAge, 2 * 60 * 60 * 1000);
+});
+
 test("keeps local HTTP development cookies non-secure", () => {
   process.env.NODE_ENV = "development";
+  process.env.CLIENT_URL = "http://localhost:5173";
+  process.env.API_PUBLIC_URL = "http://localhost:5000";
   const req = { secure: false };
 
   assert.equal(authCookieOptions(req).secure, false);

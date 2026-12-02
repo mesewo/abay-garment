@@ -56,8 +56,12 @@ const UserSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    emailOTP: String,
-    emailOTPExpire: Date,
+    tokenVersion: { type: Number, default: 0 },
+    failedLoginAttempts: { type: Number, default: 0 },
+    lockUntil: Date,
+    emailSendLastAt: Date,
+    emailSendWindowStartedAt: Date,
+    emailSendCount: { type: Number, default: 0 },
     resetPasswordToken: String,
     resetPasswordExpire: Date,
     profile: {
@@ -103,6 +107,12 @@ const UserSchema = new mongoose.Schema(
         delete ret.password;
         delete ret.resetPasswordToken;
         delete ret.resetPasswordExpire;
+        delete ret.tokenVersion;
+        delete ret.failedLoginAttempts;
+        delete ret.lockUntil;
+        delete ret.emailSendLastAt;
+        delete ret.emailSendWindowStartedAt;
+        delete ret.emailSendCount;
         return ret;
       },
     },

@@ -12,6 +12,9 @@ const PendingUserSchema = new mongoose.Schema(
     otpHash: { type: String, required: true },
     otpExpire: { type: Date, required: true, index: { expires: 0 } },
     attempts: { type: Number, default: 0 },
+    emailSendLastAt: Date,
+    emailSendWindowStartedAt: Date,
+    emailSendCount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

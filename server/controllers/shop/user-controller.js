@@ -45,6 +45,7 @@ export const changePassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "Old password incorrect" });
     }
     user.password = await bcrypt.hash(newPassword, 10);
+    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     await user.save();
     res.json({ success: true });
   } catch (err) {
@@ -56,7 +57,7 @@ export const changePassword = async (req, res) => {
 export const deactivateAccount = async (req, res) => {
   try {
     const userId = req.user.id;
-    await User.findByIdAndUpdate(userId, { isBlocked: true });
+    await User.findByIdAndUpdate(userId, { isBlocked: true, $inc: { tokenVersion: 1 } });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ success: false, message: "Account deactivation failed" });
@@ -95,4 +96,3 @@ export const getCurrentUser = async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to fetch user" });
   }
 };
-

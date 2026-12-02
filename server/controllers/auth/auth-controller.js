@@ -15,6 +15,11 @@ import { passwordSchema } from "../../middleware/validate.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
+const EMAIL_SEND_COOLDOWN_MS = 60 * 1000;
+const EMAIL_SEND_WINDOW_MS = 60 * 60 * 1000;
+const MAX_EMAIL_SENDS_PER_HOUR = 5;
+const MAX_LOGIN_FAILURES = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
 const DUMMY_PASSWORD_HASH = bcrypt.hash("dummy-password-for-timing", 12);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -24,6 +29,35 @@ const normalizeEmail = (email) =>
 const hashOtp = (otp) => crypto.createHash("sha256").update(String(otp)).digest("hex");
 
 const generateOtp = () => String(crypto.randomInt(100000, 1000000));
+
+const canSendEmail = (record, now = Date.now()) => {
+  const lastSentAt = record.emailSendLastAt?.getTime?.() || 0;
+  const windowStartedAt = record.emailSendWindowStartedAt?.getTime?.() || 0;
+  const sends = windowStartedAt && now - windowStartedAt < EMAIL_SEND_WINDOW_MS
+    ? Number(record.emailSendCount || 0)
+    : 0;
+  return now - lastSentAt >= EMAIL_SEND_COOLDOWN_MS && sends < MAX_EMAIL_SENDS_PER_HOUR;
+};
+
+const recordEmailSend = (record, now = Date.now()) => {
+  const windowStartedAt = record.emailSendWindowStartedAt?.getTime?.() || 0;
+  if (!windowStartedAt || now - windowStartedAt >= EMAIL_SEND_WINDOW_MS) {
+    record.emailSendWindowStartedAt = new Date(now);
+    record.emailSendCount = 0;
+  }
+  record.emailSendLastAt = new Date(now);
+  record.emailSendCount = Number(record.emailSendCount || 0) + 1;
+};
+
+const neutralRegisterResponse = (res) => res.status(200).json({
+  success: true,
+  message: "If this email can be registered, we sent a code.",
+});
+
+const neutralForgotResponse = (res) => res.json({
+  success: true,
+  message: "If this email exists in our system, a password reset link has been sent",
+});
 
 const publicUser = (user) => ({
   email: user.email,
@@ -59,23 +93,20 @@ export const registerUser = async (req, res) => {
     const hashPassword = await bcrypt.hash(password, 12);
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
-      return res.status(200).json({ success: true, message: "If this email can be registered, we sent a code." });
+      return neutralRegisterResponse(res);
     }
 
+    let pending = await PendingUser.findOne({ email: normalizedEmail });
+    if (pending && !canSendEmail(pending)) return neutralRegisterResponse(res);
     const otp = generateOtp();
-
-    await PendingUser.findOneAndUpdate(
-      { email: normalizedEmail },
-      {
-        userName: userName.trim(),
-        email: normalizedEmail,
-        password: hashPassword,
-        otpHash: hashOtp(otp),
-        otpExpire: new Date(Date.now() + OTP_TTL_MS),
-        attempts: 0,
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    if (!pending) pending = new PendingUser({ email: normalizedEmail });
+    pending.userName = userName.trim();
+    pending.password = hashPassword;
+    pending.otpHash = hashOtp(otp);
+    pending.otpExpire = new Date(Date.now() + OTP_TTL_MS);
+    pending.attempts = 0;
+    recordEmailSend(pending);
+    await pending.save();
 
     sendOtpEmail(normalizedEmail, otp).catch((error) => {
       console.error("Registration OTP email failed:", error);
@@ -104,10 +135,24 @@ export const loginUser = async (req, res) => {
     }
 
     const checkUser = await User.findOne({ email: normalizedEmail });
-    const checkPasswordMatch = await bcrypt.compare(password, checkUser?.password || await DUMMY_PASSWORD_HASH);
-    if (!checkUser || !checkUser.password || !checkPasswordMatch) {
+    const locked = checkUser?.lockUntil && checkUser.lockUntil.getTime() > Date.now();
+    const passwordHash = checkUser?.password || await DUMMY_PASSWORD_HASH;
+    const checkPasswordMatch = await bcrypt.compare(password, locked || !checkUser ? await DUMMY_PASSWORD_HASH : passwordHash);
+    if (!checkUser || locked || !checkUser.password || !checkPasswordMatch) {
+      if (checkUser && !locked) {
+        checkUser.failedLoginAttempts = Number(checkUser.failedLoginAttempts || 0) + 1;
+        if (checkUser.failedLoginAttempts >= MAX_LOGIN_FAILURES) {
+          checkUser.lockUntil = new Date(Date.now() + LOGIN_LOCK_MS);
+        }
+        await checkUser.save();
+      }
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
+
+    checkUser.failedLoginAttempts = 0;
+    checkUser.lockUntil = undefined;
+    checkUser.lastLogin = new Date();
+    await checkUser.save();
 
     if (checkUser.isBlocked) {
       return res.status(403).json({
@@ -116,9 +161,6 @@ export const loginUser = async (req, res) => {
         isBlocked: true,
       });
     }
-
-    checkUser.lastLogin = new Date();
-    await checkUser.save();
 
     setAuthCookie(req, res, checkUser);
 
@@ -225,22 +267,18 @@ export const forgotPassword = async (req, res) => {
 
     const user = await User.findOne({ email });
     // Always return the same response to avoid leaking which emails exist.
-    if (!user) {
-      return res.json({
-        success: true,
-        message: "If this email exists in our system, a password reset link has been sent",
-      });
-    }
+    if (!user || !canSendEmail(user)) return neutralForgotResponse(res);
 
     const resetToken = crypto.randomBytes(32).toString("hex");
     user.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
     user.resetPasswordExpire = new Date(Date.now() + 30 * 60 * 1000);
+    recordEmailSend(user);
     await user.save();
 
     const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
     const resetUrl = `${clientUrl}/auth/reset-password/${resetToken}`;
 
-    await sendMail({
+    sendMail({
       to: user.email,
       subject: "Password Reset Request",
       html: `
@@ -252,12 +290,9 @@ export const forgotPassword = async (req, res) => {
           <p>This link is valid for 30 minutes.</p>
         </div>
       `,
-    });
+    }).catch((error) => console.error("Password reset email failed:", error));
 
-    return res.json({
-      success: true,
-      message: "If this email exists in our system, a password reset link has been sent",
-    });
+    return neutralForgotResponse(res);
   } catch (error) {
     console.error("Forgot password error:", error);
     return res.status(500).json({
@@ -297,6 +332,7 @@ export const resetPassword = async (req, res) => {
     }
 
     user.password = await bcrypt.hash(password, 12);
+    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
     await user.save();
@@ -325,6 +361,19 @@ export const logoutUser = (req, res) => {
     success: true,
     message: "Logged out successfully!",
   });
+};
+
+export const logoutAllSessions = async (req, res) => {
+  try {
+    await User.findByIdAndUpdate(req.user.id, { $inc: { tokenVersion: 1 } });
+    return res.clearCookie("token", clearAuthCookieOptions(req)).json({
+      success: true,
+      message: "All sessions logged out successfully.",
+    });
+  } catch (error) {
+    console.error("Logout all sessions error:", error);
+    return res.status(500).json({ success: false, message: "Could not log out all sessions." });
+  }
 };
 
 // Email verification
@@ -415,9 +464,13 @@ export const resendOTP = async (req, res) => {
     }
 
     const otp = generateOtp();
+    if (!canSendEmail(pending)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
     pending.otpHash = hashOtp(otp);
     pending.otpExpire = new Date(Date.now() + OTP_TTL_MS);
     pending.attempts = 0;
+    recordEmailSend(pending);
     await pending.save();
 
     await sendOtpEmail(email, otp);

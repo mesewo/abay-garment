@@ -91,7 +91,7 @@ app.use(
       return callback(null, false);
     },
     methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
     credentials: true,
   })
 );
@@ -127,6 +127,15 @@ const webhookLimiter = rateLimit({
 
 app.use("/api/payment/webhook", webhookLimiter, express.raw({ type: "application/json", limit: "1mb" }), webhookRouter);
 app.use(express.json({ limit: "1mb" }));
+
+app.use("/api", (req, res, next) => {
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+  if (req.path === "/payment/webhook" || req.path.startsWith("/payment/webhook/")) return next();
+  if (req.get("X-Requested-With") !== "XMLHttpRequest") {
+    return res.status(403).json({ success: false, message: "Request validation header is required." });
+  }
+  return next();
+});
 
 app.get("/api/health", (req, res) =>
   res.json({ success: true, status: "ok", uptime: process.uptime() })

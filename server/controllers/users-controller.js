@@ -69,7 +69,9 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
         });
       }
 
+      const wasBlocked = target.isBlocked;
       target.isBlocked = blocked;
+      if (blocked && !wasBlocked) target.tokenVersion = Number(target.tokenVersion || 0) + 1;
       await target.save();
 
       return res.status(200).json({
@@ -158,7 +160,10 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
             .status(400)
             .json({ success: false, message: "You cannot change your own role." });
         }
-        target.role = role;
+        if (target.role !== role) {
+          target.role = role;
+          target.tokenVersion = Number(target.tokenVersion || 0) + 1;
+        }
       }
       if (userName) target.userName = userName;
       if (email) target.email = email.toLowerCase().trim();

@@ -169,10 +169,14 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 3. Add `VITE_API_URL=https://your-api.onrender.com` (no `/api`) and `VITE_GOOGLE_CLIENT_ID`.
 4. `client/vercel.json` rewrites all routes to `index.html` for React Router.
 
+### Session cookie deployment
+
+Browsers increasingly block third-party cookies. For reliable sessions, serve the client and API on the same site with a custom domain (for example, `shop.example.com` and `api.example.com`), or configure a Vercel rewrite that proxies `/api` to the Render service so browser requests stay same-site. Cross-site deployments use `SameSite=None; Secure`; same-site deployments use `SameSite=Lax`. All state-changing `/api` requests also require the `X-Requested-With: XMLHttpRequest` header, which the client sets globally.
+
 ### Post-deploy checks
 
 - `GET https://your-api.onrender.com/api/health` returns `{ "success": true }`.
-- Login sets an httpOnly `token` cookie (production: `SameSite=None; Secure`).
+- Login sets an httpOnly `token` cookie (`SameSite=None; Secure` only for cross-site client/API deployments).
 - Add the Vercel domain to the Google OAuth **Authorized JavaScript origins**.
 - Set the Chapa callback/return origin through `CLIENT_URL`.
 

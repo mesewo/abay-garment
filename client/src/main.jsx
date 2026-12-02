@@ -17,6 +17,7 @@ const apiUrl = import.meta.env.DEV
   : (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 axios.defaults.baseURL = apiUrl;
 axios.defaults.withCredentials = true;
+axios.defaults.headers.common["X-Requested-With"] = "XMLHttpRequest";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 

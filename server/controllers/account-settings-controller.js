@@ -87,6 +87,7 @@ export const updateOwnPassword = async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 12);
+    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     await user.save();
 
     return res.json({ success: true, message: "Password updated" });
