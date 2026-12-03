@@ -138,6 +138,7 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 | `JWT_EXPIRES_IN` | no | Token lifetime (default `7d`) |
 | `CLIENT_URL` | **yes** | Frontend origin, used for CORS, Chapa return URL, reset links |
 | `CLIENT_URLS` | no | Comma-separated extra allowed origins (preview deployments) |
+| `API_PUBLIC_URL` | **yes in production** | Public API origin, used with `CLIENT_URL` to choose cookie policy |
 | `GOOGLE_CLIENT_ID` | no | Server-side Google token audience |
 | `CHAPA_SECRET_KEY` | no | Chapa payment API |
 | `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | no | Image uploads |
@@ -159,7 +160,7 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 1. Create a **Web Service** from the repository.
 2. Root directory: `server`; build: `npm install`; start: `npm start`.
 3. Health check path: `/api/health`.
-4. Add the environment variables above. Set `NODE_ENV=production`, `CLIENT_URL=https://your-app.vercel.app`, and a strong `JWT_SECRET`.
+4. Add the environment variables above. Set `NODE_ENV=production`, `CLIENT_URL=https://your-app.vercel.app`, `API_PUBLIC_URL=https://your-api.onrender.com`, and a strong `JWT_SECRET`. Both public URLs are required for production startup and cookie policy.
 5. Optional: use the included [`render.yaml`](./render.yaml) blueprint.
 
 ### Vercel (Client)

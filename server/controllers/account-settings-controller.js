@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { passwordSchema } from "../middleware/validate.js";
+import { authCookieOptions, signAuthToken } from "../middleware/auth.js";
 
 /**
  * Account settings are always applied to the authenticated user. The
@@ -90,6 +91,7 @@ export const updateOwnPassword = async (req, res) => {
     user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     await user.save();
 
+    res.cookie("token", signAuthToken(user), authCookieOptions(req));
     return res.json({ success: true, message: "Password updated" });
   } catch (error) {
     console.error("Update password error:", error);

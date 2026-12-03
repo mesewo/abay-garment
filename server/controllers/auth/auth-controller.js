@@ -135,7 +135,13 @@ export const loginUser = async (req, res) => {
     }
 
     const checkUser = await User.findOne({ email: normalizedEmail });
-    const locked = checkUser?.lockUntil && checkUser.lockUntil.getTime() > Date.now();
+    const now = Date.now();
+    const lockExpired = checkUser?.lockUntil && checkUser.lockUntil.getTime() <= now;
+    if (lockExpired) {
+      checkUser.failedLoginAttempts = 0;
+      checkUser.lockUntil = undefined;
+    }
+    const locked = checkUser?.lockUntil && checkUser.lockUntil.getTime() > now;
     const passwordHash = checkUser?.password || await DUMMY_PASSWORD_HASH;
     const checkPasswordMatch = await bcrypt.compare(password, locked || !checkUser ? await DUMMY_PASSWORD_HASH : passwordHash);
     if (!checkUser || locked || !checkUser.password || !checkPasswordMatch) {

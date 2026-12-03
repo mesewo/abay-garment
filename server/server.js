@@ -234,8 +234,8 @@ const start = async () => {
     console.error("MONGODB_URI is not set. Refusing to start.");
     process.exit(1);
   }
-  if (process.env.NODE_ENV === "production" && !process.env.API_PUBLIC_URL) {
-    console.error("API_PUBLIC_URL is required in production. Refusing to start.");
+  if (process.env.NODE_ENV === "production" && (!process.env.CLIENT_URL || !process.env.API_PUBLIC_URL)) {
+    console.error("CLIENT_URL and API_PUBLIC_URL are required in production for correct cookie policy. Refusing to start.");
     process.exit(1);
   }
 
