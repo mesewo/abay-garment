@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import Store from "../models/Store.js";
 import User from "../models/User.js";
 import { createStore, updateStoreSellers } from "../controllers/store-keeper/store-controller.js";

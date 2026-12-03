@@ -1,0 +1,370 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import mongoose from "mongoose";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { MongoMemoryServer } from "mongodb-memory-server";
+
+const mocks = vi.hoisted(() => ({
+  sendMail: vi.fn(),
+  sendOtpEmail: vi.fn(),
+  verifyGoogleToken: vi.fn(),
+}));
+
+vi.mock("../utils/mailer.js", () => ({
+  sendMail: mocks.sendMail,
+  sendOtpEmail: mocks.sendOtpEmail,
+  default: { sendMail: mocks.sendMail, sendOtpEmail: mocks.sendOtpEmail },
+}));
+
+vi.mock("google-auth-library", () => ({
+  OAuth2Client: class {
+    verifyIdToken(...args) {
+      return mocks.verifyGoogleToken(...args);
+    }
+  },
+}));
+
+process.env.JWT_SECRET = "integration-test-secret";
+process.env.JWT_EXPIRES_IN = "1h";
+process.env.NODE_ENV = "test";
+process.env.CLIENT_URL = "http://localhost:5173";
+process.env.API_PUBLIC_URL = "http://localhost:5000";
+process.env.GOOGLE_CLIENT_ID = "google-test-client";
+process.env.CHAPA_SECRET_KEY = "chapa-test-secret";
+process.env.CHAPA_WEBHOOK_SECRET = "webhook-test-secret";
+process.env.MONGOMS_DOWNLOAD_DIR ||= path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../node_modules/.cache/mongodb-binaries");
+process.env.MONGOMS_VERSION ||= "6.0.18";
+
+const csrf = { "X-Requested-With": "XMLHttpRequest" };
+let mongo;
+let app;
+let signAuthToken;
+let User;
+let PendingUser;
+let Product;
+let Store;
+let StoreProduct;
+let Order;
+let Cart;
+let Address;
+let BulkCart;
+let ProductRequest;
+let buyer;
+
+const createUser = async (role = "buyer", extra = {}) => User.create({
+  userName: `${role}_${Math.random().toString(36).slice(2, 10)}`,
+  email: `${role}_${Math.random().toString(36).slice(2, 10)}@example.com`,
+  password: "fake-hash-for-test",
+  role,
+  ...extra,
+});
+
+const cookieFor = (user) => `token=${signAuthToken(user)}`;
+const authed = (agent, user) => agent.set("Cookie", cookieFor(user));
+
+const createCatalogFixture = async ({ stock = 5, price = 100, salePrice = 80 } = {}) => {
+  const seller = await createUser("seller");
+  const store = await Store.create({ name: "Test Store", createdBy: seller._id, assignedSellers: [seller._id] });
+  const product = await Product.create({
+    title: "Test Garment",
+    description: "Test description",
+    image: "https://example.test/image.png",
+    category: "men",
+    price,
+    salePrice,
+    totalStock: 50,
+    seller: seller._id,
+  });
+  const mapping = await StoreProduct.create({ product: product._id, store: store._id, seller: seller._id, quantity: stock });
+  return { seller, store, product, mapping };
+};
+
+const createOrderBody = (items, extra = {}) => ({
+  cartItems: items.map(({ productId, storeId, quantity = 1 }) => ({ productId: String(productId), storeId: String(storeId), quantity })),
+  addressInfo: { address: "1 Test Road", city: "Addis Ababa", pincode: "1000", phone: "0911000000" },
+  paymentMethod: "cash",
+  ...extra,
+});
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  ({ default: app } = await import("../app.js"));
+  ({ signAuthToken } = await import("../middleware/auth.js"));
+  ({ default: User } = await import("../models/User.js"));
+  ({ default: PendingUser } = await import("../models/PendingUser.js"));
+  ({ default: Product } = await import("../models/Product.js"));
+  ({ default: Store } = await import("../models/Store.js"));
+  ({ default: StoreProduct } = await import("../models/StoreProduct.js"));
+  ({ default: Order } = await import("../models/Order.js"));
+  ({ default: Cart } = await import("../models/Cart.js"));
+  ({ default: Address } = await import("../models/Address.js"));
+  ({ default: BulkCart } = await import("../models/BulkCart.js"));
+  ({ default: ProductRequest } = await import("../models/ProductRequest.js"));
+}, 180_000);
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongo?.stop();
+});
+
+beforeEach(async () => {
+  await Promise.all(
+    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest]
+      .map((model) => model.deleteMany({}))
+  );
+  mocks.sendMail.mockReset().mockResolvedValue({ accepted: [] });
+  mocks.sendOtpEmail.mockReset().mockResolvedValue(undefined);
+  mocks.verifyGoogleToken.mockReset();
+  buyer = await createUser("buyer");
+});
+
+describe("app health and route guards", () => {
+  it("reports 503 until MongoDB is connected and 200 when ready", async () => {
+    await mongoose.disconnect();
+    expect((await request(app).get("/api/health")).status).toBe(503);
+    await mongoose.connect(mongo.getUri());
+    expect((await request(app).get("/api/health")).status).toBe(200);
+  });
+
+  const roleMounts = [
+    ["admin accountant", "get", "/api/admin/accountant/transactions"],
+    ["admin dashboard", "get", "/api/admin/dashboard-stats"],
+    ["admin products", "get", "/api/admin/products/get"],
+    ["admin orders", "get", "/api/admin/orders/get"],
+    ["admin users", "get", "/api/admin/users/"],
+    ["admin reports", "get", "/api/admin/reports/sales-trend"],
+    ["admin feedback", "get", "/api/admin/feedback/"],
+    ["admin settings", "get", "/api/admin/settings/"],
+    ["admin features", "get", "/api/admin/features/get"],
+    ["accountant", "get", "/api/accountant/transactions"],
+    ["factman products", "get", "/api/factman/products/get"],
+    ["factman orders", "get", "/api/factman/orders/get"],
+    ["factman users", "get", "/api/factman/users/"],
+    ["factman reports", "get", "/api/factman/reports/sales-trend"],
+    ["factman feedback", "get", "/api/factman/feedback/"],
+    ["factman settings", "put", "/api/factman/settings/update-username"],
+    ["factman features", "get", "/api/factman/features/get"],
+    ["factman dashboard", "get", "/api/factman/dashboard-stats"],
+    ["seller products", "get", "/api/seller/products/factory"],
+    ["seller stores", "get", "/api/seller/stores/"],
+    ["seller reports", "get", "/api/seller/reports/sales"],
+    ["seller orders", "get", "/api/seller/orders/get"],
+    ["seller settings", "put", "/api/seller/settings/update-username"],
+    ["seller dashboard", "get", "/api/seller/dashboard-stats"],
+    ["seller requests", "delete", "/api/seller/requests/507f1f77bcf86cd799439011"],
+    ["storekeeper stores", "get", "/api/storekeeper/stores/"],
+    ["storekeeper users", "get", "/api/storekeeper/users/"],
+    ["storekeeper inventory", "get", "/api/storekeeper/inventory/"],
+    ["storekeeper reports", "get", "/api/storekeeper/reports/sales-trend"],
+    ["storekeeper settings", "put", "/api/storekeeper/settings/update-username"],
+    ["storekeeper dashboard", "get", "/api/storekeeper/stats"],
+  ];
+
+  it.each(roleMounts)("%s returns 401 without a cookie and 403 for the wrong role", async (_name, method, path) => {
+    expect((await request(app)[method](path).set(csrf)).status).toBe(401);
+    expect((await authed(request(app)[method](path).set(csrf), buyer)).status).toBe(403);
+  });
+
+  it.each([
+    ["cart", "/api/shop/cart/get/507f1f77bcf86cd799439011"],
+    ["bulk cart", "/api/shop/bulk-cart/__guard_probe"],
+    ["address", "/api/shop/address/get/507f1f77bcf86cd799439011"],
+    ["order", "/api/shop/order/user/507f1f77bcf86cd799439011"],
+    ["shop users", "/api/shop/users/me"],
+    ["notifications", "/api/notifications"],
+  ])("authenticated %s mount rejects requests without a cookie", async (_name, path) => {
+    expect((await request(app).get(path)).status).toBe(401);
+  });
+});
+
+describe("registration and authentication", () => {
+  it("registers, verifies OTP, and logs in", async () => {
+    const email = "newbuyer@example.com";
+    const password = "SecurePass123!";
+    const registered = await request(app).post("/api/auth/register").set(csrf).send({ userName: "newbuyer", email, password });
+    expect(registered.status).toBe(200);
+    const otp = mocks.sendOtpEmail.mock.calls.at(-1)[1];
+    const verified = await request(app).post("/api/auth/verify-email-otp").set(csrf).send({ email, otp });
+    expect(verified.status).toBe(200);
+    const loggedIn = await request(app).post("/api/auth/login").set(csrf).send({ email, password });
+    expect(loggedIn.status).toBe(200);
+    expect(loggedIn.headers["set-cookie"][0]).toContain("token=");
+    expect((await request(app).get("/api/auth/check-auth").set("Cookie", loggedIn.headers["set-cookie"])).status).toBe(200);
+  });
+
+  it("rejects a wrong OTP and increments the attempt count", async () => {
+    const pending = await PendingUser.create({ userName: "wrongotp", email: "wrongotp@example.com", password: "hash-pass", otpHash: "0".repeat(64), otpExpire: new Date(Date.now() + 60_000) });
+    const response = await request(app).post("/api/auth/verify-email-otp").set(csrf).send({ email: pending.email, otp: "123456" });
+    expect(response.status).toBe(400);
+    expect((await PendingUser.findById(pending._id)).attempts).toBe(1);
+  });
+
+  it("rejects an expired OTP", async () => {
+    await PendingUser.create({ userName: "expiredotp", email: "expiredotp@example.com", password: "hash-pass", otpHash: "0".repeat(64), otpExpire: new Date(Date.now() - 1_000) });
+    const response = await request(app).post("/api/auth/verify-email-otp").set(csrf).send({ email: "expiredotp@example.com", otp: "123456" });
+    expect(response.status).toBe(400);
+    expect(await PendingUser.countDocuments({ email: "expiredotp@example.com" })).toBe(0);
+  });
+
+  it("rejects and removes a pending registration after the OTP attempt cap", async () => {
+    await PendingUser.create({ userName: "cappedotp", email: "cappedotp@example.com", password: "hash-pass", otpHash: "0".repeat(64), otpExpire: new Date(Date.now() + 60_000), attempts: 5 });
+    const response = await request(app).post("/api/auth/verify-email-otp").set(csrf).send({ email: "cappedotp@example.com", otp: "123456" });
+    expect(response.status).toBe(429);
+    expect(await PendingUser.countDocuments({ email: "cappedotp@example.com" })).toBe(0);
+  });
+
+  it("rejects Google credentials with an unverified email", async () => {
+    mocks.verifyGoogleToken.mockResolvedValue({ getPayload: () => ({ email: "unverified@example.com", email_verified: false }) });
+    const response = await request(app).post("/api/auth/google").set(csrf).send({ credential: "fake-google-token" });
+    expect(response.status).toBe(401);
+    expect(response.body.message).toMatch(/not verified/i);
+  });
+});
+
+describe("orders, payments, and ownership", () => {
+  it("uses salePrice and ignores client price and userId", async () => {
+    const { store, product, mapping } = await createCatalogFixture();
+    const response = await authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(createOrderBody(
+      [{ productId: product._id, storeId: store._id }],
+      { userId: String((await createUser("buyer"))._id), cartItems: [{ productId: String(product._id), storeId: String(store._id), quantity: 1, price: 0 }] }
+    ));
+    expect(response.status).toBe(201);
+    expect(response.body.orders[0].userId).toBe(String(buyer._id));
+    expect(response.body.orders[0].orderItems[0].price).toBe(80);
+    expect(response.body.orders[0].totalAmount).toBe(80);
+    expect((await StoreProduct.findById(mapping._id)).quantity).toBe(4);
+  });
+
+  it("allows exactly one of two parallel checkouts to reserve the last unit", async () => {
+    const { store, product, mapping } = await createCatalogFixture({ stock: 1 });
+    const buyerTwo = await createUser("buyer");
+    const payload = createOrderBody([{ productId: product._id, storeId: store._id }]);
+    const [first, second] = await Promise.all([
+      authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(payload),
+      authed(request(app).post("/api/shop/order/create").set(csrf), buyerTwo).send(payload),
+    ]);
+    expect([first.status, second.status].filter((status) => status === 201)).toHaveLength(1);
+    expect([first.status, second.status].filter((status) => status === 409)).toHaveLength(1);
+    expect((await StoreProduct.findById(mapping._id)).quantity).toBe(0);
+  });
+
+  it("creates one order per store for a multi-store cart", async () => {
+    const sellerOne = await createUser("seller");
+    const sellerTwo = await createUser("seller");
+    const storeOne = await Store.create({ name: "Store One", createdBy: sellerOne._id, assignedSellers: [sellerOne._id] });
+    const storeTwo = await Store.create({ name: "Store Two", createdBy: sellerTwo._id, assignedSellers: [sellerTwo._id] });
+    const product = await Product.create({ title: "Multi Store Garment", description: "Description", image: "https://example.test/p.png", category: "women", price: 40, totalStock: 10 });
+    await StoreProduct.create([
+      { product: product._id, store: storeOne._id, seller: sellerOne._id, quantity: 3 },
+      { product: product._id, store: storeTwo._id, seller: sellerTwo._id, quantity: 3 },
+    ]);
+    const response = await authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(createOrderBody([
+      { productId: product._id, storeId: storeOne._id },
+      { productId: product._id, storeId: storeTwo._id },
+    ]));
+    expect(response.status).toBe(201);
+    expect(response.body.orders).toHaveLength(2);
+    expect(new Set(response.body.orders.map((order) => String(order.store))).size).toBe(2);
+  });
+
+  it("denies payment verification by a different buyer", async () => {
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 5, tx_ref: "owner-only", paymentMethod: "chapa", paymentStatus: "pending" });
+    const other = await createUser("buyer");
+    const response = await authed(request(app).post("/api/payment/verify").set(csrf), other).send({ reference: order.tx_ref });
+    expect(response.status).toBe(403);
+  });
+
+  it("rejects an underpaid Chapa verification", async () => {
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 10, tx_ref: "underpaid", paymentMethod: "chapa", paymentStatus: "pending" });
+    const axios = (await import("axios")).default;
+    const spy = vi.spyOn(axios, "get").mockResolvedValue({ data: { status: "success", data: { status: "success", amount: 9, currency: "ETB" } } });
+    try {
+      const response = await authed(request(app).post("/api/payment/verify").set(csrf), buyer).send({ reference: order.tx_ref });
+      expect(response.status).toBe(400);
+      expect((await Order.findById(order._id)).paymentStatus).toBe("pending");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("makes double payment verification idempotent", async () => {
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 10, tx_ref: "idempotent", paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "pending" });
+    const axios = (await import("axios")).default;
+    const spy = vi.spyOn(axios, "get").mockResolvedValue({ data: { status: "success", data: { status: "success", amount: 10, currency: "ETB" } } });
+    try {
+      const call = () => authed(request(app).post("/api/payment/verify").set(csrf), buyer).send({ reference: order.tx_ref });
+      expect((await call()).status).toBe(200);
+      expect((await call()).status).toBe(200);
+      const settled = await Order.findById(order._id);
+      expect(settled.paymentStatus).toBe("paid");
+      expect(settled.orderStatus).toBe("confirmed");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("rejects a Chapa webhook with a bad signature", async () => {
+    const response = await request(app).post("/api/payment/webhook").set("Content-Type", "application/json").set("x-chapa-signature", "bad-signature").send(JSON.stringify({ tx_ref: "bad" }));
+    expect(response.status).toBe(401);
+  });
+
+  it("does not let a user read another user's order", async () => {
+    const other = await createUser("buyer");
+    const order = await Order.create({ userId: other._id, orderItems: [], totalAmount: 1 });
+    const response = await authed(request(app).get(`/api/shop/order/details/${order._id}`), buyer);
+    expect(response.status).toBe(403);
+  });
+
+  it("does not expose another user's cart through the userId URL parameter", async () => {
+    const other = await createUser("buyer");
+    const { store, product, seller } = await createCatalogFixture();
+    await Cart.create({ userId: other._id, items: [{ productId: product._id, storeId: store._id, sellerId: seller._id, quantity: 1 }] });
+    const response = await authed(request(app).get(`/api/shop/cart/get/${other._id}`), buyer);
+    expect(response.status).toBe(404);
+    expect(response.body.data).toBeUndefined();
+  });
+
+  it("does not expose another user's addresses through the userId URL parameter", async () => {
+    const other = await createUser("buyer");
+    await Address.create({ userId: String(other._id), address: "Private address", city: "Addis", phone: "0911000000" });
+    const response = await authed(request(app).get(`/api/shop/address/get/${other._id}`), buyer);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+  });
+});
+
+describe("store and seller product mass assignment", () => {
+  it("ignores createdBy and assignedSellers in a store update body", async () => {
+    const keeper = await createUser("store_keeper");
+    const seller = await createUser("seller");
+    const attacker = await createUser("seller");
+    const store = await Store.create({ name: "Original", createdBy: keeper._id, assignedSellers: [seller._id] });
+    const response = await authed(request(app).put(`/api/storekeeper/stores/${store._id}`).set(csrf), keeper).send({ name: "Updated", createdBy: attacker._id, assignedSellers: [attacker._id] });
+    expect(response.status).toBe(200);
+    const updated = await Store.findById(store._id);
+    expect(String(updated.createdBy)).toBe(String(keeper._id));
+    expect(updated.assignedSellers.map(String)).toEqual([String(seller._id)]);
+    expect(updated.name).toBe("Updated");
+  });
+
+  it("ignores stock and ownership fields in seller product creation", async () => {
+    const seller = await createUser("seller");
+    const attacker = await createUser("seller");
+    const store = await Store.create({ name: "Assigned Store", createdBy: attacker._id, assignedSellers: [seller._id] });
+    const response = await authed(request(app).post("/api/seller/products").set(csrf), seller).send({
+      title: "Seller garment", description: "Description", image: "https://example.test/seller.png", category: "kids", price: 25,
+      totalStock: 900, soldCount: 400, isActive: false, seller: attacker._id, storeId: String(store._id), quantity: 2,
+    });
+    expect(response.status).toBe(201);
+    const created = await Product.findById(response.body.data._id);
+    expect(String(created.seller)).toBe(String(seller._id));
+    expect(created.totalStock).toBe(0);
+    expect(created.soldCount).toBe(0);
+    expect(created.isActive).toBe(true);
+    const mapping = await StoreProduct.findOne({ product: created._id });
+    expect(mapping.quantity).toBe(2);
+    expect(String(mapping.seller)).toBe(String(seller._id));
+  });
+});

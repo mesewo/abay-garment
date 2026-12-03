@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -88,13 +88,11 @@ test("the unsigned GET callback without a reference does nothing", async () => {
   });
 });
 
-test("server.js mounts the raw-body webhook before express.json and rate limits it", async () => {
-  const serverSource = await read("../server.js");
-  const rawAt = serverSource.indexOf('express.raw({ type: "application/json"');
-  const jsonAt = serverSource.indexOf("app.use(express.json");
-  assert.ok(rawAt > -1 && jsonAt > -1 && rawAt < jsonAt);
-  assert.match(
-    serverSource,
-    /app\.use\("\/api\/payment\/webhook", webhookLimiter, express\.raw[^\n]*webhookRouter\)/
-  );
+test("app mounts the raw-body webhook before JSON parsing", async () => {
+  const appSource = await read("../app.js");
+  const routesSource = await read("../routes/index.js");
+  const webhookAt = appSource.indexOf("mountWebhookRoute(app, webhookLimiter)");
+  const jsonAt = appSource.indexOf("app.use(express.json");
+  assert.ok(webhookAt > -1 && jsonAt > -1 && webhookAt < jsonAt);
+  assert.match(routesSource, /"\/api\/payment\/webhook"[\s\S]*express\.raw[\s\S]*webhookRouter/);
 });

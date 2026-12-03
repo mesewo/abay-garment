@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import Product from "../models/Product.js";
 import { getFactoryProducts } from "../controllers/seller/product-controller.js";
 

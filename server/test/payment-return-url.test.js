@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { buildChapaReturnUrl } from "../routes/payment/payment.js";
 
 test("includes the order transaction reference in Chapa's return URL", () => {
