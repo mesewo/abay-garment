@@ -130,7 +130,7 @@ describe("app health and route guards", () => {
   it("reports 503 until MongoDB is connected and 200 when ready", async () => {
     await mongoose.disconnect();
     expect((await request(app).get("/api/health")).status).toBe(503);
-    await mongoose.connect(mongo.getUri());
+    await mongoose.connect(mongoUri);
     expect((await request(app).get("/api/health")).status).toBe(200);
   });
 
