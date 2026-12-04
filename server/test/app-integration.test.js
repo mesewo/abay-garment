@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MongoMemoryServer } from "mongodb-memory-server";
@@ -34,10 +35,10 @@ process.env.GOOGLE_CLIENT_ID = "google-test-client";
 process.env.CHAPA_SECRET_KEY = "chapa-test-secret";
 process.env.CHAPA_WEBHOOK_SECRET = "webhook-test-secret";
 process.env.MONGOMS_DOWNLOAD_DIR ||= path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../node_modules/.cache/mongodb-binaries");
-process.env.MONGOMS_VERSION ||= "6.0.18";
 
 const csrf = { "X-Requested-With": "XMLHttpRequest" };
 let mongo;
+let mongoUri;
 let app;
 let signAuthToken;
 let User;
@@ -88,8 +89,13 @@ const createOrderBody = (items, extra = {}) => ({
 });
 
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  if (process.env.TEST_MONGODB_URI) {
+    mongoUri = process.env.TEST_MONGODB_URI;
+  } else {
+    mongo = await MongoMemoryServer.create();
+    mongoUri = mongo.getUri();
+  }
+  await mongoose.connect(mongoUri);
   ({ default: app } = await import("../app.js"));
   ({ signAuthToken } = await import("../middleware/auth.js"));
   ({ default: User } = await import("../models/User.js"));
@@ -215,6 +221,109 @@ describe("registration and authentication", () => {
     expect(await PendingUser.countDocuments({ email: "cappedotp@example.com" })).toBe(0);
   });
 
+  it("locks login after five failures and permits login after the lock expires", async () => {
+    const password = "SecurePass123!";
+    const user = await createUser("buyer", { password: await bcrypt.hash(password, 4) });
+    const login = (value) =>
+      request(app).post("/api/auth/login").set(csrf).send({
+        email: user.email,
+        password: value,
+      });
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await login("WrongPass123!")).status).toBe(401);
+    }
+
+    const lockedUser = await User.findById(user._id);
+    expect(lockedUser.failedLoginAttempts).toBe(5);
+    expect(lockedUser.lockUntil.getTime()).toBeGreaterThan(Date.now());
+    expect((await login(password)).status).toBe(401);
+
+    lockedUser.lockUntil = new Date(Date.now() - 1);
+    await lockedUser.save();
+    const unlockedLogin = await login(password);
+    expect(unlockedLogin.status).toBe(200);
+    const resetUser = await User.findById(user._id);
+    expect(resetUser.failedLoginAttempts).toBe(0);
+    expect(resetUser.lockUntil).toBeUndefined();
+  });
+
+  it("enforces the resend OTP email cooldown without sending another email", async () => {
+    const email = "cooldown-otp@example.com";
+    await PendingUser.create({
+      userName: "cooldownotp",
+      email,
+      password: "hash-pass",
+      otpHash: "0".repeat(64),
+      otpExpire: new Date(Date.now() + 60_000),
+      emailSendLastAt: new Date(),
+      emailSendWindowStartedAt: new Date(),
+      emailSendCount: 1,
+    });
+
+    const response = await request(app)
+      .post("/api/auth/resend-otp")
+      .set(csrf)
+      .send({ email });
+
+    expect(response.status).toBe(429);
+    expect(mocks.sendOtpEmail).not.toHaveBeenCalled();
+  });
+
+  it("uses a neutral forgot-password response when email sending is cooling down", async () => {
+    const email = "cooldown-reset@example.com";
+    await createUser("buyer", {
+      email,
+      emailSendLastAt: new Date(),
+      emailSendWindowStartedAt: new Date(),
+      emailSendCount: 1,
+    });
+
+    const response = await request(app)
+      .post("/api/auth/forgot-password")
+      .set(csrf)
+      .send({ email });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(mocks.sendMail).not.toHaveBeenCalled();
+    expect((await User.findOne({ email })).resetPasswordToken).toBeUndefined();
+  });
+
+  it("revokes existing tokens when logging out all sessions", async () => {
+    const user = await createUser("buyer");
+    const oldCookie = cookieFor(user);
+    const response = await request(app)
+      .post("/api/auth/logout-all")
+      .set(csrf)
+      .set("Cookie", oldCookie);
+
+    expect(response.status).toBe(200);
+    expect(response.headers["set-cookie"][0]).toContain("token=");
+    expect((await User.findById(user._id)).tokenVersion).toBe(1);
+    expect((await request(app).get("/api/auth/check-auth").set("Cookie", oldCookie)).status).toBe(401);
+  });
+
+  it("returns a renewed cookie after password change and invalidates the old token", async () => {
+    const seller = await createUser("seller", {
+      password: await bcrypt.hash("CurrentPass123!", 4),
+    });
+    const oldCookie = cookieFor(seller);
+    const response = await request(app)
+      .put("/api/seller/settings/update-password")
+      .set(csrf)
+      .set("Cookie", oldCookie)
+      .send({ currentPassword: "CurrentPass123!", newPassword: "ChangedPass123!" });
+
+    expect(response.status).toBe(200);
+    const renewedCookie = response.headers["set-cookie"]
+      .find((cookie) => cookie.startsWith("token="))
+      .split(";")[0];
+    expect(renewedCookie).toBeTruthy();
+    expect((await request(app).get("/api/auth/check-auth").set("Cookie", oldCookie)).status).toBe(401);
+    expect((await request(app).get("/api/auth/check-auth").set("Cookie", renewedCookie)).status).toBe(200);
+  });
+
   it("rejects Google credentials with an unverified email", async () => {
     mocks.verifyGoogleToken.mockResolvedValue({ getPayload: () => ({ email: "unverified@example.com", email_verified: false }) });
     const response = await request(app).post("/api/auth/google").set(csrf).send({ credential: "fake-google-token" });
@@ -224,6 +333,64 @@ describe("registration and authentication", () => {
 });
 
 describe("orders, payments, and ownership", () => {
+  it("returns live store availability with cart items", async () => {
+    const { seller, store, product, mapping } = await createCatalogFixture({ stock: 7 });
+    await Cart.create({
+      userId: buyer._id,
+      items: [{ productId: product._id, storeId: store._id, sellerId: seller._id, quantity: 2 }],
+    });
+
+    const response = await authed(
+      request(app).get(`/api/shop/cart/get/${buyer._id}`),
+      buyer
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.items[0].availableStock).toBe(7);
+    expect(String(response.body.data.items[0].productId)).toBe(String(product._id));
+    expect((await StoreProduct.findById(mapping._id)).quantity).toBe(7);
+  });
+
+  it("rejects checkout above store stock without reserving or creating an order", async () => {
+    const { store, product, mapping } = await createCatalogFixture({ stock: 1 });
+    const response = await authed(
+      request(app).post("/api/shop/order/create").set(csrf),
+      buyer
+    ).send(createOrderBody([{ productId: product._id, storeId: store._id, quantity: 2 }]));
+
+    expect(response.status).toBe(409);
+    expect((await StoreProduct.findById(mapping._id)).quantity).toBe(1);
+    expect(await Order.countDocuments({ userId: buyer._id })).toBe(0);
+  });
+
+  it("only lets the assigned seller verify a paid order QR code", async () => {
+    const assignedSeller = await createUser("seller");
+    const otherSeller = await createUser("seller");
+    const order = await Order.create({
+      userId: buyer._id,
+      seller: assignedSeller._id,
+      orderItems: [],
+      totalAmount: 10,
+      paymentMethod: "chapa",
+      paymentStatus: "paid",
+      orderStatus: "confirmed",
+    });
+
+    const denied = await authed(
+      request(app).post("/api/payment/verify-qr/verify").set(csrf),
+      otherSeller
+    ).send({ orderId: String(order._id) });
+    expect(denied.status).toBe(403);
+    expect((await Order.findById(order._id)).isQRVerified).toBe(false);
+
+    const accepted = await authed(
+      request(app).post("/api/payment/verify-qr/verify").set(csrf),
+      assignedSeller
+    ).send({ orderId: String(order._id) });
+    expect(accepted.status).toBe(200);
+    expect((await Order.findById(order._id)).isQRVerified).toBe(true);
+  });
+
   it("uses salePrice and ignores client price and userId", async () => {
     const { store, product, mapping } = await createCatalogFixture();
     const response = await authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(createOrderBody(
