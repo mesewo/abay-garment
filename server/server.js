@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 import "./config/env.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +24,7 @@ const runStartupChecks = async () => {
   try {
     await Promise.all([Cart.createIndexes(), StoreProduct.createIndexes()]);
   } catch (error) {
-    console.error(
+    logger.error(
       "Cart/StoreProduct index creation failed. Check for duplicate Cart.userId or StoreProduct(product, store) records:",
       error.message
     );
@@ -38,38 +39,38 @@ const runStartupChecks = async () => {
   try {
     await cancelExpiredChapaOrders();
   } catch (error) {
-    console.error("Expired order stock sweep error:", error.message);
+    logger.error("Expired order stock sweep error:", error.message);
   }
 };
 
 export const startServer = async () => {
   validateEnvironment();
   await mongoose.connect(process.env.MONGODB_URI);
-  console.log("MongoDB connected");
+  logger.info("MongoDB connected");
   await runStartupChecks();
 
   const stockSweep = setInterval(async () => {
     try {
       await cancelExpiredChapaOrders();
     } catch (error) {
-      console.error("Expired order stock sweep error:", error.message);
+      logger.error("Expired order stock sweep error:", error.message);
     }
   }, 5 * 60 * 1000);
   stockSweep.unref?.();
 
-  const server = app.listen(PORT, () => console.log(`Server is now running on port ${PORT}`));
+  const server = app.listen(PORT, () => logger.info(`Server is now running on port ${PORT}`));
   const shutdown = async (signal) => {
     if (shutdownStarted) return;
     shutdownStarted = true;
-    console.log(`${signal} received. Closing server.`);
+    logger.info(`${signal} received. Closing server.`);
     clearInterval(stockSweep);
     server.close(async (error) => {
-      if (error) console.error("HTTP server shutdown error:", error);
+      if (error) logger.error("HTTP server shutdown error:", error);
       try {
         await mongoose.connection.close();
         process.exitCode = error ? 1 : 0;
       } catch (closeError) {
-        console.error("MongoDB shutdown error:", closeError);
+        logger.error("MongoDB shutdown error:", closeError);
         process.exitCode = 1;
       }
     });
@@ -81,12 +82,12 @@ export const startServer = async () => {
 };
 
 process.on("unhandledRejection", (reason) => {
-  console.error("Unhandled promise rejection:", reason);
+  logger.error("Unhandled promise rejection:", reason);
 });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   startServer().catch((error) => {
-    console.error("Server startup failed:", error.message);
+    logger.error("Server startup failed:", error.message);
     process.exitCode = 1;
   });
 }

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import cloudinary from "cloudinary";
 import multer from "multer";
 import streamifier from "streamifier";
@@ -51,7 +52,7 @@ export const imageUploadUtil = async (fileBufferOrArrayBuffer) => {
       streamifier.createReadStream(buffer).pipe(stream);
     });
   } catch (error) {
-    console.error("Error uploading image to Cloudinary:", error);
+    logger.error("Error uploading image to Cloudinary:", error);
     throw new Error("Cloudinary upload failed");
   }
 };

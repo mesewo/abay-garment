@@ -7,8 +7,8 @@ export default class ErrorBoundary extends Component {
     return { error };
   }
 
-  componentDidCatch(error, info) {
-    console.error("UI crashed:", error, info?.componentStack);
+  componentDidCatch() {
+    // Error captured in state via getDerivedStateFromError
   }
 
   render() {

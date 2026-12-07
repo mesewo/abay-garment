@@ -1,5 +1,20 @@
 import { Navigate, useLocation } from "react-router-dom";
 
+const AUTH_ROUTES = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/forgot-password",
+]);
+
+const PUBLIC_SHOP_ROUTES = new Set([
+  "/shop/home",
+  "/shop/listing",
+  "/shop/about",
+  "/shop/contact",
+  "/shop/search",
+  "/shop/bulk-request",
+]);
+
 function getDashboardPath(role) {
   switch (role) {
     case "admin":
@@ -19,36 +34,39 @@ function getDashboardPath(role) {
   }
 }
 
-function CheckAuth({ isAuthenticated, user, children }) {
+function CheckAuth({ isAuthenticated, user, allowedRoles, children }) {
   const location = useLocation();
+  const pathname = location.pathname.replace(/\/+$/, "") || "/";
+  const isAuthRoute = AUTH_ROUTES.has(pathname);
+  const isPublicShopBrowseRoute =
+    PUBLIC_SHOP_ROUTES.has(pathname) || pathname.startsWith("/shop/store/");
 
   // Redirect root path to role-specific dashboard
-  if (location.pathname === "/") {
+  if (pathname === "/") {
     if (!isAuthenticated) {
-      return <Navigate to="/auth/login" />;
-    } else {
-      return <Navigate to={getDashboardPath(user?.role)} />;
+      return <Navigate to="/auth/login" replace />;
     }
+    return <Navigate to={getDashboardPath(user?.role)} replace />;
   }
 
-  // Not authenticated and not on login/register
-  if (
-    !isAuthenticated &&
-    !(
-      location.pathname.includes("/login") ||
-      location.pathname.includes("/register")
-    )
-  ) {
-    return <Navigate to="/auth/login" />;
+  // Allow unauthenticated users on auth pages and read-only shop browsing routes
+  if (!isAuthenticated && !isAuthRoute && !isPublicShopBrowseRoute) {
+    return <Navigate to="/auth/login" replace state={{ from: location }} />;
   }
 
-  // Authenticated and trying to access login/register
+  // Authenticated and trying to access login/register/forgot-password
+  if (isAuthenticated && isAuthRoute) {
+    return <Navigate to={getDashboardPath(user?.role)} replace />;
+  }
+
+  // Enforce explicit allowedRoles when provided
   if (
     isAuthenticated &&
-    (location.pathname.includes("/login") ||
-      location.pathname.includes("/register"))
+    Array.isArray(allowedRoles) &&
+    allowedRoles.length > 0 &&
+    !allowedRoles.includes(user?.role)
   ) {
-    return <Navigate to={getDashboardPath(user?.role)} />;
+    return <Navigate to="/unauth-page" replace />;
   }
 
   // Prevent users from accessing unauthorized dashboards
@@ -62,14 +80,14 @@ function CheckAuth({ isAuthenticated, user, children }) {
   };
 
   for (const [role, path] of Object.entries(dashboardPaths)) {
-  if (
-    isAuthenticated &&
-    location.pathname.startsWith(path) &&
-    user?.role !== role
-  ) {
-    return <Navigate to="/unauth-page" />;
+    if (
+      isAuthenticated &&
+      pathname.startsWith(path) &&
+      user?.role !== role
+    ) {
+      return <Navigate to="/unauth-page" replace />;
+    }
   }
-}
 
   return <>{children}</>;
 }

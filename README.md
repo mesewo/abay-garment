@@ -22,7 +22,7 @@ A full-stack MERN application for **Abay Garment**, a garment manufacturer and r
 | Layer | Technology |
 | --- | --- |
 | Client | React 18, Vite, Redux Toolkit, React Router, Tailwind CSS, Radix UI, Recharts, Axios |
-| Server | Node.js, Express, MongoDB, Mongoose, JWT, bcrypt, Helmet, express-rate-limit |
+| Server | Node.js, Express, MongoDB, Mongoose, JWT, bcrypt, Helmet, Morgan, express-rate-limit |
 | Integrations | Chapa payments, Google Identity, Cloudinary image uploads, Nodemailer |
 | Deployment | Vercel (static client), Render (API) |
 
@@ -42,6 +42,33 @@ A full-stack MERN application for **Abay Garment**, a garment manufacturer and r
 Server-side authorization is enforced with `requireAuth` / `requireRole` in
 [`server/middleware/auth.js`](./server/middleware/auth.js) and per-route mounts in
 [`server/server.js`](./server/server.js). Hiding a link in the UI is never the only control.
+
+---
+
+## Chapa Payment Flow
+
+1. Checkout creates pending order(s) and reserves stock. The client sends the transaction
+   reference to `POST /api/payment/initiate`, and the server creates a hosted Chapa checkout.
+2. Chapa redirects the buyer to
+   `https://your-store.example.com/shop/payment-success?tx_ref=...`. The page calls
+   `POST /api/payment/verify`; the server verifies the transaction directly with Chapa and
+   checks its status, amount, and currency before recording payment and clearing the cart.
+3. Chapa also notifies the server through the webhook. Webhook events are independently
+   verified against Chapa, and payment settlement is idempotent; a browser redirect alone
+   never marks an order paid.
+
+Configure this webhook URL in the Chapa dashboard, replacing the host with the public API
+origin:
+
+```text
+https://your-api.example.com/api/payment/webhook
+```
+
+Set `API_PUBLIC_URL` to that API origin without a path or trailing slash. The server also
+passes this webhook URL as Chapa's `callback_url` when starting a payment. Configure
+`CHAPA_WEBHOOK_SECRET` to the webhook signing secret; if unset, signature validation falls
+back to `CHAPA_SECRET_KEY`. The webhook endpoint accepts Chapa's signed JSON `POST` and
+re-verifies payment details server-to-server.
 
 ---
 
@@ -132,15 +159,16 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `PORT` | no | API port (Render provides it) |
-| `NODE_ENV` | no | `production` enables secure cross-site cookies |
+| `NODE_ENV` | no | `production` enables secure cookies and combined Morgan request logs; other environments use Morgan's `dev` format |
 | `MONGODB_URI` | **yes** | MongoDB connection string |
 | `JWT_SECRET` | **yes** | Signs session JWTs |
 | `JWT_EXPIRES_IN` | no | Token lifetime (default `7d`) |
 | `CLIENT_URL` | **yes** | Frontend origin, used for CORS, Chapa return URL, reset links |
 | `CLIENT_URLS` | no | Comma-separated extra allowed origins (preview deployments) |
-| `API_PUBLIC_URL` | **yes in production** | Public API origin, used with `CLIENT_URL` to choose cookie policy |
+| `API_PUBLIC_URL` | **yes in production** | Public API origin, used for the Chapa callback URL and with `CLIENT_URL` to choose cookie policy |
 | `GOOGLE_CLIENT_ID` | no | Server-side Google token audience |
 | `CHAPA_SECRET_KEY` | no | Chapa payment API |
+| `CHAPA_WEBHOOK_SECRET` | no | Chapa webhook signature secret; falls back to `CHAPA_SECRET_KEY` when unset |
 | `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | no | Image uploads |
 | `EMAIL_SERVICE` / `EMAIL_USER` / `EMAIL_PASS` / `EMAIL_FROM` | no | OTP and reset emails |
 
@@ -172,14 +200,22 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 
 ### Session cookie deployment
 
-Browsers increasingly block third-party cookies. For reliable sessions, serve the client and API on the same site with a custom domain (for example, `shop.example.com` and `api.example.com`), or configure a Vercel rewrite that proxies `/api` to the Render service so browser requests stay same-site. Cross-site deployments use `SameSite=None; Secure`; same-site deployments use `SameSite=Lax`. All state-changing `/api` requests also require the `X-Requested-With: XMLHttpRequest` header, which the client sets globally.
+For reliable sessions, use HTTPS and serve the client and API on the same site with custom
+domains (for example, `shop.example.com` and `api.example.com`), or proxy `/api` through the
+client's origin so browser requests stay same-site. Cross-site deployments use
+`SameSite=None; Secure`; same-site deployments use `SameSite=Lax` (production cookies are
+`Secure` and always `httpOnly`). Cross-site cookies may be blocked by browser privacy
+settings. Set `CLIENT_URL` and `API_PUBLIC_URL` to the exact public origins. All
+state-changing `/api` requests also require the `X-Requested-With: XMLHttpRequest` header,
+which the client sets globally.
 
 ### Post-deploy checks
 
 - `GET https://your-api.onrender.com/api/health` returns `{ "success": true }`.
 - Login sets an httpOnly `token` cookie (`SameSite=None; Secure` only for cross-site client/API deployments).
 - Add the Vercel domain to the Google OAuth **Authorized JavaScript origins**.
-- Set the Chapa callback/return origin through `CLIENT_URL`.
+- Set `CLIENT_URL` to the storefront origin and configure the Chapa webhook URL as
+  `https://your-api.onrender.com/api/payment/webhook`.
 
 ---
 

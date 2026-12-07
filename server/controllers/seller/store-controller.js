@@ -1,8 +1,6 @@
 import User from "../../models/User.js";
-// import Store from "../../models/Store.js";
 
 export const getSellerStore = async (req, res) => {
-  // console.log("getSellerStore called", req.user);
   try {
     const seller = await User.findById(req.user.id).populate("store");
     if (!seller || !seller.store) {

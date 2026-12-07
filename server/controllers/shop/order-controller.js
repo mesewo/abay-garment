@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import crypto from "crypto";
 import Order from "../../models/Order.js";
 import Cart from "../../models/Cart.js";
@@ -248,10 +249,10 @@ export const createOrder = async (req, res) => {
         await Order.deleteMany({ _id: { $in: createdOrderIds } });
         await releaseStock(reservedLines);
       } catch (compensationError) {
-        console.error("Create order stock compensation error:", compensationError);
+        logger.error("Create order stock compensation error:", compensationError);
       }
     }
-    console.error("Create order error:", error);
+    logger.error("Create order error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Error while creating orders" });
@@ -264,7 +265,7 @@ export const getAllOrdersByUser = async (req, res) => {
 
     return res.status(200).json({ success: true, data: orders });
   } catch (error) {
-    console.error("Get orders error:", error);
+    logger.error("Get orders error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Some error occurred!" });
@@ -293,7 +294,7 @@ export const getOrderDetails = async (req, res) => {
 
     return res.status(200).json({ success: true, data: order });
   } catch (error) {
-    console.error("Get order details error:", error);
+    logger.error("Get order details error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Some error occurred!" });

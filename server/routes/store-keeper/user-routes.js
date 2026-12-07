@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import express from "express";
 import User from "../../models/User.js";
 
@@ -12,7 +13,7 @@ router.get("/", async (req, res) => {
     );
     res.json({ success: true, users });
   } catch (err) {
-    console.error("Storekeeper users error:", err);
+    logger.error("Storekeeper users error:", err);
     res.status(500).json({ success: false, message: "Failed to fetch users" });
   }
 });

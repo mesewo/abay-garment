@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Store from "../../models/Store.js";
 
 export const getAllStores = async (req, res) => {
@@ -5,7 +6,7 @@ export const getAllStores = async (req, res) => {
     const stores = await Store.find();
     res.json({ stores });
   } catch (error) {
-    console.error("Get stores error:", error);
+    logger.error("Get stores error:", error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -16,7 +17,7 @@ export const getStoreById = async (req, res) => {
     if (!store) return res.status(404).json({ success: false, message: "Store not found" });
     res.json({ store });
   } catch (error) {
-    console.error("Get store error:", error);
+    logger.error("Get store error:", error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

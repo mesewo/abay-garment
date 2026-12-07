@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import express from "express";
 import axios from "axios";
 import mongoose from "mongoose";
@@ -92,7 +93,7 @@ router.post("/initiate", validate({ body: z.object({ orderId: objectIdSchema.opt
 
     return res.json(response.data);
   } catch (error) {
-    console.error("Chapa init error:", error.response?.data || error.message);
+    logger.error("Chapa init error:", error.response?.data || error.message);
     return res.status(error.response?.status || 500).json({
       success: false,
       message: "Could not start the payment. Please try again.",

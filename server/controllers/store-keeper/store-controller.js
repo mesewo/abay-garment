@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 // controllers/storeController.js
 import mongoose from 'mongoose';
 import Store from '../../models/Store.js';
@@ -56,7 +57,7 @@ export const createStore = async (req, res) => {
 
     res.status(201).json({ success: true, store });
   } catch (err) {
-    console.error("Error creating store:", err);
+    logger.error("Error creating store:", err);
     res.status(500).json({ success: false, message: "Failed to create store" });
   }
 };
@@ -139,7 +140,7 @@ export const getStores = async (req, res) => {
     ]);
     res.status(200).json({ success: true, data: stores, page, limit, total });
   } catch (error) {
-    console.error("getStores error:", error);
+    logger.error("getStores error:", error);
     res.status(500).json({ success: false, message: 'Failed to fetch stores' });
   }
 };
@@ -163,7 +164,7 @@ export const getStoreById = async (req, res) => {
 
     res.status(200).json(storeWithSellers);
   } catch (error) {
-    console.error('getStoreById error:', error);
+    logger.error('getStoreById error:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch store' });
   }
 };
@@ -183,7 +184,7 @@ export const updateStore = async (req, res) => {
     await store.save();
     res.status(200).json(store);
   } catch (error) {
-    console.error('updateStore error:', error);
+    logger.error('updateStore error:', error);
     res.status(400).json({ success: false, message: 'Could not update store' });
   }
 };
@@ -199,7 +200,7 @@ export const deleteStore = async (req, res) => {
     await store.deleteOne();
     res.status(200).json({ success: true, message: 'Store deleted successfully' });
   } catch (error) {
-    console.error('deleteStore error:', error);
+    logger.error('deleteStore error:', error);
     res.status(500).json({ success: false, message: 'Could not delete store' });
   }
 };

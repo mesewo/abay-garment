@@ -1,10 +1,11 @@
+import logger from "../../utils/logger.js";
 import { imageUploadUtil } from "../../helpers/cloudinary.js";
 import Product from "../../models/Product.js";
 import { getPagination } from "../../middleware/validate.js";
 
 // Centralized error handling function
 const handleError = (res, error, message = "An error occurred") => {
-  console.error(error);
+  logger.error(error);
   res.status(500).json({
     success: false,
     message,
@@ -13,7 +14,6 @@ const handleError = (res, error, message = "An error occurred") => {
 
 // Handle image upload to Cloudinary
 export const handleImageUpload = async (req, res) => {
-  // console.log("Received file:", req.file); // Debugging: Log received file
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -24,8 +24,6 @@ export const handleImageUpload = async (req, res) => {
 
     // Directly upload the buffer to Cloudinary instead of converting to base64
     const result = await imageUploadUtil(req.file.buffer);
-
-    // console.log("Image uploaded to Cloudinary:", result); // Debugging: Log the result from Cloudinary
 
     res.status(200).json({
       success: true,

@@ -1,4 +1,4 @@
-// import Order from "../../models/Order.js";
+import logger from "../../utils/logger.js";
 import Product from "../../models/Product.js";
 import User from "../../models/User.js";
 import Store from "../../models/Store.js";
@@ -7,7 +7,6 @@ import ProductRequest from "../../models/ProductRequest.js";
 export const getStorekeeperDashboardStats = async (req, res) => {
   try {
     const totalProducts = await Product.countDocuments();
-    // const totalOrders = await Order.countDocuments();
     const pendingOrders = await ProductRequest.countDocuments({ status: "pending" });
     const totalSellers = await User.countDocuments({ role: "seller" });
     const totalStores = await Store.countDocuments(); // <-- Add this line
@@ -22,23 +21,16 @@ export const getStorekeeperDashboardStats = async (req, res) => {
     ]);
     const inventoryValue = inventoryValueAgg[0]?.total || 0;
 
-    // const recentOrders = await Order.find()
-    //   .sort({ createdAt: -1 })
-    //   .limit(5)
-    //   .lean();
-
     res.status(200).json({
       totalProducts,
-      // totalOrders,
       pendingOrders,
       totalSellers,
       totalStores,
       lowStockProducts,
       inventoryValue,
-      // recentOrders,
     });
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ success: false, message: "Failed to fetch dashboard stats" });
   }
 };

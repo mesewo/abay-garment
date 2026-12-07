@@ -19,6 +19,7 @@ import {
 import ShoppingHeader from "@/components/shopping-view/header";
 import ShoppingFooter from "@/components/shopping-view/footer";
 import PaginationControls from "@/components/common/pagination-controls";
+import { getEffectivePrice } from "@/lib/utils";
 
 const MIN_BULK_QUANTITY = 10;
 
@@ -91,7 +92,6 @@ export default function BulkRequest() {
       })
     )
       .then((res) => {
-        console.log("Add to bulk cart response:", res);
         if (res?.payload?.success) {
           toast({ title: "Added to bulk cart." });
           dispatch(fetchBulkCartItems(user?.id));
@@ -104,8 +104,6 @@ export default function BulkRequest() {
         }
       })
       .catch((err) => {
-        // Log the error for debugging
-        console.error("Bulk cart add error:", err);
         toast({
           title: "Error adding to bulk cart.",
           description: err?.message || JSON.stringify(err, null, 2),
@@ -155,11 +153,7 @@ export default function BulkRequest() {
     bulkCartItems && bulkCartItems.length > 0
       ? bulkCartItems.reduce(
           (sum, currentItem) =>
-            sum +
-            (currentItem?.salePrice > 0
-              ? currentItem?.salePrice
-              : currentItem?.price) *
-              currentItem?.quantity,
+            sum + getEffectivePrice(currentItem) * currentItem?.quantity,
           0
         )
       : 0;
@@ -194,7 +188,7 @@ export default function BulkRequest() {
                   )}
                   <img
                     src={product.image}
-                    alt={product.title}
+                    alt={product.title || "Product image"}
                     className="w-32 h-32 object-cover mb-2 cursor-pointer"
                     onClick={() => handleGetProductDetails(product._id)}
                     style={{ cursor: "pointer" }}
@@ -203,8 +197,15 @@ export default function BulkRequest() {
                   <div className="text-sm text-gray-600 mb-2">
                     {product.totalStock} in stock
                   </div>
-                  <div className="text-muted-foreground mb-2">
-                    {product.price} Br
+                  <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                    <span className={product.salePrice > 0 ? "line-through" : "font-semibold text-primary"}>
+                      Br{product.price}
+                    </span>
+                    {product.salePrice > 0 && (
+                      <span className="font-bold text-primary">
+                        Br{product.salePrice}
+                      </span>
+                    )}
                   </div>
                   <Input
                     type="number"
@@ -270,7 +271,7 @@ export default function BulkRequest() {
             </ul>
             <div className="flex justify-between mt-4">
               <span className="font-bold">Total</span>
-              <span className="font-bold">Br{totalBulkCartAmount}</span>
+              <span className="font-bold">Br{totalBulkCartAmount.toFixed(2)}</span>
             </div>
             <Button
               onClick={handleCheckoutRedirect}

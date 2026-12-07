@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { passwordSchema } from "../middleware/validate.js";
@@ -50,7 +51,7 @@ export const updateOwnUsername = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Update username error:", error);
+    logger.error("Update username error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Failed to update username" });
@@ -94,7 +95,7 @@ export const updateOwnPassword = async (req, res) => {
     res.cookie("token", signAuthToken(user), authCookieOptions(req));
     return res.json({ success: true, message: "Password updated" });
   } catch (error) {
-    console.error("Update password error:", error);
+    logger.error("Update password error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Failed to update password" });

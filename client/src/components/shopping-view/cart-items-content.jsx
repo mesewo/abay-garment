@@ -3,6 +3,7 @@ import { Button } from "../ui/button";
 import { useDispatch, useSelector } from "react-redux";
 import { deleteCartItem, updateCartQuantity } from "@/store/shop/cart-slice";
 import { useToast } from "../ui/use-toast";
+import { getEffectivePrice } from "@/lib/utils";
 
 function UserCartItemsContent({ cartItem }) {
   const { user } = useSelector((state) => state.auth);
@@ -68,15 +69,24 @@ function UserCartItemsContent({ cartItem }) {
     });
   }
 
+  const effectivePrice = getEffectivePrice(cartItem);
+  const hasSale = Number(cartItem?.salePrice) > 0 && Number(cartItem?.salePrice) !== Number(cartItem?.price);
+
   return (
     <div className="flex items-center space-x-4">
       <img
         src={cartItem?.image}
-        alt={cartItem?.title}
+        alt={cartItem?.title || "Product image"}
         className="w-20 h-20 rounded object-cover"
       />
       <div className="flex-1">
         <h3 className="font-extrabold">{cartItem?.title}</h3>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+          <span>Br{effectivePrice.toFixed(2)} each</span>
+          {hasSale && (
+            <span className="line-through">Br{Number(cartItem.price).toFixed(2)}</span>
+          )}
+        </div>
         <div className="flex items-center gap-2 mt-1">
           <Button
             variant="outline"
@@ -84,6 +94,7 @@ function UserCartItemsContent({ cartItem }) {
             size="icon"
             disabled={cartItem?.quantity <= 1}
             onClick={() => handleUpdateQuantity(cartItem, "minus")}
+            aria-label={`Decrease quantity for ${cartItem?.title || "item"}`}
           >
             <Minus className="w-4 h-4" />
             <span className="sr-only">Decrease</span>
@@ -95,6 +106,7 @@ function UserCartItemsContent({ cartItem }) {
             size="icon"
             disabled={atLimit}
             onClick={() => handleUpdateQuantity(cartItem, "plus")}
+            aria-label={`Increase quantity for ${cartItem?.title || "item"}`}
           >
             <Plus className="w-4 h-4" />
             <span className="sr-only">Increase</span>
@@ -114,17 +126,18 @@ function UserCartItemsContent({ cartItem }) {
       </div>
       <div className="flex flex-col items-end">
         <p className="font-semibold">
-          Br
-          {(
-            (cartItem?.salePrice > 0 ? cartItem?.salePrice : cartItem?.price) *
-            cartItem?.quantity
-          ).toFixed(2)}
+          Br{(effectivePrice * cartItem?.quantity).toFixed(2)}
         </p>
-        <Trash
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
           onClick={() => handleCartItemDelete(cartItem)}
-          className="cursor-pointer mt-1"
-          size={20}
-        />
+          className="h-8 w-8 mt-1 text-muted-foreground hover:text-destructive"
+          aria-label={`Remove ${cartItem?.title || "item"} from cart`}
+        >
+          <Trash className="w-4 h-4" />
+        </Button>
       </div>
     </div>
   );

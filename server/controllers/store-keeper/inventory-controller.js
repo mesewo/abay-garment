@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Product from "../../models/Product.js";
 import InventoryLog from "../../models/InventoryLog.js";
 import { getPagination } from "../../middleware/validate.js";
@@ -38,7 +39,7 @@ export const updateStock = async (req, res) => {
 
     return res.status(200).json({ success: true, data: product });
   } catch (error) {
-    console.error("Update stock error:", error);
+    logger.error("Update stock error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -76,7 +77,7 @@ export const getInventory = async (req, res) => {
     ]);
     return res.status(200).json({ success: true, data: products, page, limit, total });
   } catch (error) {
-    console.error("Get inventory error:", error);
+    logger.error("Get inventory error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -91,7 +92,7 @@ export const getStoreInventory = async (req, res) => {
     const products = await Product.find(query);
     return res.status(200).json({ success: true, data: products });
   } catch (error) {
-    console.error("Get store inventory error:", error);
+    logger.error("Get store inventory error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };

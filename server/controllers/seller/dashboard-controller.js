@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import mongoose from "mongoose";
 import Product from "../../models/Product.js";
 import Order from "../../models/Order.js";
@@ -96,7 +97,7 @@ export const getSellerDashboardStats = async (req, res) => {
       recentOrders: formattedRecentOrders,
     });
   } catch (e) {
-    console.error("Seller Dashboard Stats Error:", e);
+    logger.error("Seller Dashboard Stats Error:", e);
     res.status(500).json({
       success: false,
       message: "Failed to fetch seller dashboard stats",

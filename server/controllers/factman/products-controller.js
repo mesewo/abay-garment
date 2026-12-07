@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { imageUploadUtil } from '../../helpers/cloudinary.js';
 import Product from '../../models/Product.js';
 import Feedback from '../../models/Feedback.js';
@@ -5,7 +6,7 @@ import { getPagination } from '../../middleware/validate.js';
 
 // Centralized error handling function
 const handleError = (res, error, message = 'An error occurred') => {
-  console.error(error);
+  logger.error(error);
   res.status(500).json({
     success: false,
     message,

@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import express from "express";
 import ProductRequest from "../../models/ProductRequest.js";
 import { validateObjectId } from "../../middleware/validate.js";
@@ -23,7 +24,7 @@ router.delete("/requests/:id", validateObjectId("id"), async (req, res) => {
     await request.deleteOne();
     return res.json({ success: true, message: "Request deleted" });
   } catch (err) {
-    console.error("Delete request error:", err);
+    logger.error("Delete request error:", err);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 });

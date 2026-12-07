@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-// import { DataTable } from "@/components/common/data-table";
 import { StatusBadge } from "@/components/common/status-badge";
 import { useDispatch, useSelector } from "react-redux";
 import { useEffect } from "react";
@@ -16,6 +15,8 @@ function Modal({ open, onClose, children }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md relative">
         <button
+          type="button"
+          aria-label="Close order details modal"
           className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
           onClick={onClose}
         >

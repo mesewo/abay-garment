@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import ShoppingProductTile from "@/components/shopping-view/product-tile";
 import {
@@ -23,12 +23,13 @@ const categories = [
 
 function StorePage() {
   const { storeId } = useParams();
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { storeProducts, isLoading, productDetails, storePagination } = useSelector(
     (state) => state.shopProducts
   );
   const { storeInfo, status: storeStatus } = useSelector(
-    (state) => state.store
+    (state) => state.stores
   );
   const { user } = useSelector((state) => state.auth);
   const { toast } = useToast();
@@ -79,6 +80,15 @@ function StorePage() {
   }
 
   function handleAddtoCart(getCurrentProductId) {
+    if (!user?.id) {
+      toast({
+        title: "Please log in to add to cart",
+        description: "Login is required to add items to cart.",
+      });
+      navigate("/auth/login");
+      return;
+    }
+
     // Find the product object from the current store's products
     const productObj = currentStoreProducts.find(
       (p) => p._id === getCurrentProductId || p.id === getCurrentProductId

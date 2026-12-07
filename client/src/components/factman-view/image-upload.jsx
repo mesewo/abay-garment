@@ -54,12 +54,10 @@ function ProductImageUpload({
 
       if (response?.data?.success) {
         setUploadedImageUrl(response.data.result.url);
-        // console.log("Cloudinary URL:", response.data.result.url);
       } else {
         alert("Image upload failed!");
       }
-    } catch (err) {
-      console.error("Cloudinary upload error", err);
+    } catch {
       alert("An error occurred during upload.");
     } finally {
       setImageLoadingState(false);

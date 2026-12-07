@@ -75,7 +75,7 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
         <div className="relative overflow-hidden">
           <img
             src={product?.image}
-            alt={product?.title}
+            alt={product?.title || "Product image"}
             className="w-full h-[280px] object-cover rounded-t-xl transform group-hover:scale-105 transition-transform duration-300"
           />
           {stock === 0 ? (

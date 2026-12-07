@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Feedback from "../../models/Feedback.js";
 
 // Get details of a specific feedback
@@ -21,7 +22,7 @@ export const getFeedbackDetails = async (req, res) => {
       data: feedback,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Server error",
@@ -38,7 +39,7 @@ export const getAllFeedback = async (req, res) => {
 
     res.status(200).json({ success: true, data: feedback });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -93,7 +94,7 @@ export const updateFeedbackStatus = async (req, res) => {
       data: feedback,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

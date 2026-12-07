@@ -13,6 +13,48 @@ export default defineConfig(({ mode }) => {
         "@": path.resolve(import.meta.dirname, "./src"),
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          manualChunks(id) {
+            const normalized = id.replace(/\\/g, "/");
+            if (!normalized.includes("/node_modules/")) return;
+
+            if (
+              normalized.includes("/node_modules/react/") ||
+              normalized.includes("/node_modules/react-dom/") ||
+              normalized.includes("/node_modules/react-router") ||
+              normalized.includes("/node_modules/scheduler/")
+            ) {
+              return "react-vendor";
+            }
+
+            if (
+              normalized.includes("/node_modules/@reduxjs/") ||
+              normalized.includes("/node_modules/react-redux/") ||
+              normalized.includes("/node_modules/redux")
+            ) {
+              return "redux-vendor";
+            }
+
+            if (
+              normalized.includes("/node_modules/recharts/") ||
+              normalized.includes("/node_modules/d3-") ||
+              normalized.includes("/node_modules/victory-vendor/")
+            ) {
+              return "recharts-vendor";
+            }
+
+            if (
+              normalized.includes("/node_modules/framer-motion/") ||
+              normalized.includes("/node_modules/motion-")
+            ) {
+              return "framer-motion-vendor";
+            }
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         "/api": {

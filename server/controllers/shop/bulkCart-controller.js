@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import BulkCart from "../../models/BulkCart.js";
 import Product from "../../models/Product.js";
 
@@ -50,7 +51,7 @@ export const addToBulkCart = async (req, res) => {
     await cart.save();
     return res.status(200).json({ success: true, data: cart });
   } catch (error) {
-    console.error("Add to bulk cart error:", error);
+    logger.error("Add to bulk cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -74,7 +75,7 @@ export const fetchBulkCartItems = async (req, res) => {
 
     return res.status(200).json({ success: true, data: serialize(cart) });
   } catch (error) {
-    console.error("Fetch bulk cart error:", error);
+    logger.error("Fetch bulk cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -109,7 +110,7 @@ export const updateBulkCartItemQty = async (req, res) => {
 
     return res.status(200).json({ success: true, data: serialize(cart) });
   } catch (error) {
-    console.error("Update bulk cart error:", error);
+    logger.error("Update bulk cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -140,7 +141,7 @@ export const deleteBulkCartItem = async (req, res) => {
 
     return res.status(200).json({ success: true, data: serialize(cart) });
   } catch (error) {
-    console.error("Delete bulk cart error:", error);
+    logger.error("Delete bulk cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };

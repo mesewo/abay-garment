@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Cart from "../../models/Cart.js";
 import StoreProduct from "../../models/StoreProduct.js";
 
@@ -148,7 +149,7 @@ export const addToCart = async (req, res) => {
       .status(200)
       .json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
-    console.error("Add to cart error:", error);
+    logger.error("Add to cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -175,7 +176,7 @@ export const fetchCartItems = async (req, res) => {
 
     return res.status(200).json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
-    console.error("Fetch cart error:", error);
+    logger.error("Fetch cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -231,7 +232,7 @@ export const updateCartItemQty = async (req, res) => {
 
     return res.status(200).json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
-    console.error("Update cart error:", error);
+    logger.error("Update cart error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -270,7 +271,7 @@ export const deleteCartItem = async (req, res) => {
 
     return res.status(200).json({ success: true, data: await buildCartResponse(cart) });
   } catch (error) {
-    console.error("Delete cart item error:", error);
+    logger.error("Delete cart item error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };

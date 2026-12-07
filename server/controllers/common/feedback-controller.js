@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Feedback from "../../models/Feedback.js";
 
 export const getPublicFeedback = async (req, res) => {
@@ -10,7 +11,7 @@ export const getPublicFeedback = async (req, res) => {
 
     res.status(200).json({ success: true, data: feedback });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -32,7 +33,7 @@ export const submitFeedback = async (req, res) => {
 
     res.status(201).json({ success: true, data: feedback });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

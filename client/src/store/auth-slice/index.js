@@ -142,6 +142,12 @@ const authSlice = createSlice({
     setUser(state, action) {
       state.user = action.payload;
     },
+    resetAuth: (state) => {
+      state.isLoading = false;
+      state.user = null;
+      state.isAuthenticated = false;
+      state.error = null;
+    },
     clearAuthError: (state) => {
       state.error = null;
     },
@@ -281,6 +287,7 @@ const authSlice = createSlice({
 
 export const {
   setUser,
+  resetAuth,
   clearAuthError,
   resetPasswordStatus,
   resetForgotPasswordStatus,

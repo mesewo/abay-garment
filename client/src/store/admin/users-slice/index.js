@@ -112,16 +112,6 @@ const adminUsersSlice = createSlice({
       .addCase(updateUser.rejected, (state, action) => {
         state.error = action.payload;
       })
-      // .addCase(deleteUser.fulfilled, (state, action) => {
-      //   if (!action.payload?._id) {
-      //     console.error('Delete failed - invalid payload:', action.payload);
-      //     return;
-      //   }
-      //   state.users = state.users.filter((user) => user._id !== action.payload._id);
-      // })
-      // .addCase(deleteUser.rejected, (state, action) => {
-      //   state.error = action.payload;
-      // });
       .addCase(deleteUser.fulfilled, (state, action) => {
         const deletedUserId = action.payload._id;
         state.users = state.users.filter((user) => user._id !== deletedUserId);

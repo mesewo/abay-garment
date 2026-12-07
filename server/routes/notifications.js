@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import express from "express";
 import Notification from "../models/Notification.js";
 import { validateObjectId } from "../middleware/validate.js";
@@ -19,7 +20,7 @@ router.get("/", async (req, res) => {
 
     return res.json({ notifications });
   } catch (error) {
-    console.error("Notifications error:", error);
+    logger.error("Notifications error:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch notifications" });
   }
 });
@@ -39,7 +40,7 @@ router.delete("/:id", validateObjectId("id"), async (req, res) => {
     await notification.deleteOne();
     return res.json({ success: true, message: "Notification deleted" });
   } catch (error) {
-    console.error("Delete notification error:", error);
+    logger.error("Delete notification error:", error);
     return res.status(500).json({ success: false, message: "Failed to delete notification" });
   }
 });

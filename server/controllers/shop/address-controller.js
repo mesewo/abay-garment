@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Address from "../../models/Address.js";
 
 const ADDRESS_FIELDS = ["address", "city", "pincode", "phone", "notes"];
@@ -25,7 +26,7 @@ export const addAddress = async (req, res) => {
 
     return res.status(201).json({ success: true, data: newlyCreatedAddress });
   } catch (error) {
-    console.error("Add address error:", error);
+    logger.error("Add address error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -35,7 +36,7 @@ export const fetchAllAddress = async (req, res) => {
     const addressList = await Address.find({ userId: req.user.id });
     return res.status(200).json({ success: true, data: addressList });
   } catch (error) {
-    console.error("Fetch address error:", error);
+    logger.error("Fetch address error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -61,7 +62,7 @@ export const editAddress = async (req, res) => {
 
     return res.status(200).json({ success: true, data: address });
   } catch (error) {
-    console.error("Edit address error:", error);
+    logger.error("Edit address error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };
@@ -88,7 +89,7 @@ export const deleteAddress = async (req, res) => {
       .status(200)
       .json({ success: true, message: "Address deleted successfully" });
   } catch (error) {
-    console.error("Delete address error:", error);
+    logger.error("Delete address error:", error);
     return res.status(500).json({ success: false, message: "Error" });
   }
 };

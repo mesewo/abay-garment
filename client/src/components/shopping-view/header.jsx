@@ -97,11 +97,13 @@ function HeaderRightContent() {
           variant="outline"
           size="icon"
           className="relative"
+          aria-label="Open shopping cart"
         >
           <ShoppingCart className="w-6 h-6" />
           <span className="absolute top-[-5px] right-[2px] font-bold text-sm">
             {cartItems?.items?.length || 0}
           </span>
+          <span className="sr-only">User cart</span>
         </Button>
         <UserCartWrapper
           setOpenCartSheet={setOpenCartSheet}
@@ -118,6 +120,7 @@ function HeaderRightContent() {
           variant="outline"
           size="icon"
           className="relative"
+          aria-label="Open bulk cart"
         >
           <ShoppingCart className="w-6 h-6 text-blue-600" />
           <span className="absolute top-[-5px] right-[2px] font-bold text-sm text-blue-600">
@@ -155,7 +158,7 @@ function HeaderRightContent() {
               {profileUser?.profile?.avatar && (
                 <img
                   src={profileUser.profile.avatar}
-                  alt={profileUser.userName}
+                  alt={profileUser.userName || "User avatar"}
                   className="object-cover w-full h-full"
                   onError={(e) => {
                     e.target.onerror = null;

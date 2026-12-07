@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Feature from "../../models/Feature.js";
 
 // Add a new feature
@@ -19,7 +20,7 @@ export const addFeature = async (req, res) => {
       data: newFeature,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to add feature",
@@ -37,7 +38,7 @@ export const getAllFeatures = async (req, res) => {
       data: features,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch features",
@@ -64,7 +65,7 @@ export const deleteFeature = async (req, res) => {
       message: "Feature deleted successfully",
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to delete feature",

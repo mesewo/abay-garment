@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { getPagination, passwordSchema } from "../middleware/validate.js";
@@ -46,7 +47,7 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
       ]);
       return res.status(200).json({ success: true, data: users, page, limit, total });
     } catch (error) {
-      console.error("Get users error:", error);
+      logger.error("Get users error:", error);
       return res.status(500).json({ success: false, message: "Server error" });
     }
   };
@@ -80,7 +81,7 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
         data: target,
       });
     } catch (error) {
-      console.error("Block user error:", error);
+      logger.error("Block user error:", error);
       return res.status(500).json({ success: false, message: "Server error" });
     }
   };
@@ -128,7 +129,7 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
         .status(201)
         .json({ success: true, message: "User created", user: newUser });
     } catch (error) {
-      console.error("Create user error:", error);
+      logger.error("Create user error:", error);
       return res.status(500).json({ success: false, message: "Internal server error" });
     }
   };
@@ -174,7 +175,7 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
         .status(200)
         .json({ success: true, message: "User updated", data: target });
     } catch (error) {
-      console.error("Update user error:", error);
+      logger.error("Update user error:", error);
       return res.status(500).json({ success: false, message: "Server error" });
     }
   };
@@ -201,7 +202,7 @@ export const createUsersController = ({ manageableRoles, visibleRoles }) => {
         .status(200)
         .json({ success: true, message: "User deleted", data: target });
     } catch (error) {
-      console.error("Delete user error:", error);
+      logger.error("Delete user error:", error);
       return res.status(500).json({ success: false, message: "Server error" });
     }
   };

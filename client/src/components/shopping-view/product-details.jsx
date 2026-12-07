@@ -66,18 +66,6 @@ function ProductDetailsDialog({
       }
     }
 
-    console.log("Adding to cart:", {
-      userId: user?.id,
-      productId: getCurrentProductId,
-      quantity: 1,
-      storeId: storeId,
-      // sellerId: optional
-    });
-
-    console.log("Adding to cart:", {
-      userId: user?.id, // or maybe user?._id
-    });
-
     dispatch(
       addToCart({
         userId: user?.id,
@@ -170,6 +158,10 @@ function ProductDetailsDialog({
 
   // Add feedback logic
   async function handleAddFeedback() {
+    if (!user?.id) {
+      navigate("/auth/login");
+      return;
+    }
     const userOrder = userOrders?.find((order) => {
       const items = order?.orderItems?.length
         ? order.orderItems
@@ -287,7 +279,7 @@ function ProductDetailsDialog({
         <div className="relative overflow-hidden rounded-lg shadow-sm bg-white flex items-center justify-center">
           <img
             src={productDetails?.image}
-            alt={productDetails?.title}
+            alt={productDetails?.title || "Product image"}
             width={600}
             height={600}
             className="aspect-square w-full object-cover"

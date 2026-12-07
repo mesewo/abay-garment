@@ -6,7 +6,6 @@ export const fetchSellerDashboardStats = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const { data } = await axios.get("/api/seller/dashboard-stats", {withCredentials: true});
-      console.log("Dashboard data:", data);
       return data;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to fetch dashboard stats";

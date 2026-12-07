@@ -6,7 +6,6 @@ export const fetchStorekeeperDashboardStats = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await axios.get('/api/storekeeper/stats', {withCredentials: true});
-      // console.log("Storekeeper Dashboard Stats Response:", response.data);
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response.data);
@@ -19,7 +18,6 @@ export const fetchRecentProductRequests = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await axios.get('/api/storekeeper/recent-requests', { withCredentials: true });
-      console.log("Recent Product Requests Response:", response.data);
       return response.data.data;
     } catch (err) {
       return rejectWithValue(err.response.data);
@@ -27,21 +25,8 @@ export const fetchRecentProductRequests = createAsyncThunk(
   }
 );
 
-// export const fetchRecentStoreOrders = createAsyncThunk(
-//   'storekeeperDashboard/fetchRecentOrders',
-//   async (_, { rejectWithValue }) => {
-//     try {
-//       const response = await axios.get('/storekeeper/orders/recent');
-//       return response.data;
-//     } catch (err) {
-//       return rejectWithValue(err.response.data);
-//     }
-//   }
-// );
-
 const initialState = {
   stats: null,
-  recentOrders: [],
   recentRequests: [], 
   loading: false,
   error: null
@@ -75,17 +60,6 @@ const storekeeperDashboardSlice = createSlice({
         state.loading = false;
         state.error = action.payload;
       });
-      // .addCase(fetchRecentStoreOrders.pending, (state) => {
-      //   state.loading = true;
-      // })
-      // .addCase(fetchRecentStoreOrders.fulfilled, (state, action) => {
-      //   state.loading = false;
-      //   state.recentOrders = action.payload;
-      // })
-      // .addCase(fetchRecentStoreOrders.rejected, (state, action) => {
-      //   state.loading = false;
-      //   state.error = action.payload;
-      // });
   }
 });
 

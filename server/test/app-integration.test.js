@@ -129,9 +129,15 @@ beforeEach(async () => {
 describe("app health and route guards", () => {
   it("reports 503 until MongoDB is connected and 200 when ready", async () => {
     await mongoose.disconnect();
-    expect((await request(app).get("/api/health")).status).toBe(503);
+    const unavailable = await request(app).get("/api/health");
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.headers["x-request-id"]).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    );
     await mongoose.connect(mongoUri);
-    expect((await request(app).get("/api/health")).status).toBe(200);
+    const available = await request(app).get("/api/health");
+    expect(available.status).toBe(200);
+    expect(available.headers["x-request-id"]).not.toBe(unavailable.headers["x-request-id"]);
   });
 
   const roleMounts = [

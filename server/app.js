@@ -1,15 +1,39 @@
+import logger from "./utils/logger.js";
 import "./config/env.js";
+import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import morgan from "morgan";
 import { mountApiRoutes, mountWebhookRoute } from "./routes/index.js";
 
 const app = express();
 
 app.set("trust proxy", 1);
+
+morgan.token("url", (req) => req.path);
+morgan.token("referrer", (req) => {
+  const referrer = req.get("referer");
+  if (!referrer) return "-";
+  try {
+    return new URL(referrer).origin;
+  } catch {
+    return "-";
+  }
+});
+
+app.use((req, res, next) => {
+  res.setHeader("X-Request-Id", randomUUID());
+  next();
+});
+app.use(
+  morgan(process.env.NODE_ENV === "production" ? "combined" : "dev", {
+    stream: { write: (message) => logger.info(message.trim()) },
+  })
+);
 
 const allowedOrigins = (
   process.env.CLIENT_URLS || process.env.CLIENT_URL || "http://localhost:5173"
@@ -87,7 +111,7 @@ app.use("/api", (req, res) =>
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
-  console.error("Unhandled error:", error);
+  logger.error("Unhandled error:", error);
   return res.status(500).json({
     success: false,
     message: process.env.NODE_ENV === "production" ? "Internal server error" : error.message || "Internal server error",

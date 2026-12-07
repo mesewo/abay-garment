@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import crypto from "crypto";
 import express from "express";
 import axios from "axios";
@@ -110,7 +111,7 @@ const settlePaidOrder = async (order, reference, now) => {
         },
       }
     );
-    console.error(
+    logger.error(
       `Chapa payment ${reference} (order ${order._id}) is paid but stock could not be re-reserved. Refund required.`
     );
     return "refund";
@@ -119,7 +120,7 @@ const settlePaidOrder = async (order, reference, now) => {
   if (plan.action === "refund") {
     await Order.updateOne({ _id: order._id }, { $set: { needsRefund: true } });
     await releaseOrderStock(before, { includePaid: true });
-    console.error(
+    logger.error(
       `Chapa payment ${reference} (order ${order._id}) is paid but the order was ${before.orderStatus}. Refund required.`
     );
     return "refund";
@@ -168,7 +169,7 @@ export const verifyChapaPayment = async (reference) => {
       await BulkCart.deleteMany({ _id: { $in: cartIds }, userId: { $in: userIds } });
     }
   } catch (error) {
-    console.error("Could not clear the cart after payment:", error.message);
+    logger.error("Could not clear the cart after payment:", error.message);
   }
 
   return {
@@ -226,7 +227,7 @@ router.post("/verify", validate({ body: z.object({ reference: z.string().min(1).
       refundOrderIds: result.refundOrderIds,
     });
   } catch (error) {
-    console.error("Payment verification error:", error.response?.data || error.message);
+    logger.error("Payment verification error:", error.response?.data || error.message);
     // Chapa answers 4xx when the payment does not exist or is not finished yet.
     if (error.response && error.response.status >= 400 && error.response.status < 500) {
       return res.status(400).json({ success: false, message: "This payment was not found or is not completed yet." });
@@ -248,7 +249,7 @@ const confirmFromWebhook = async (reference, res) => {
     await verifyChapaPayment(reference);
     return res.sendStatus(200);
   } catch (error) {
-    console.error(
+    logger.error(
       `Chapa webhook verification error for ${reference}:`,
       error.response?.data || error.message
     );

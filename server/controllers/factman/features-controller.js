@@ -1,10 +1,9 @@
+import logger from "../../utils/logger.js";
 import Feature from '../../models/Feature.js';
 
 const addFeatureImage = async (req, res) => {
   try {
     const { image } = req.body;
-
-    // console.log(image, 'image');
 
     const featureImages = new Feature({
       image,
@@ -17,7 +16,7 @@ const addFeatureImage = async (req, res) => {
       data: featureImages,
     });
   } catch (e) {
-    console.log(e);
+    logger.info(e);
     res.status(500).json({
       success: false,
       message: 'Some error occurred!',
@@ -34,7 +33,7 @@ const getFeatureImages = async (req, res) => {
       data: images,
     });
   } catch (e) {
-    console.log(e);
+    logger.info(e);
     res.status(500).json({
       success: false,
       message: 'Some error occurred!',
@@ -47,7 +46,7 @@ const deleteFeatureImage = async (req, res) => {
     await Feature.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true });
   } catch (e) {
-    console.log(e);
+    logger.info(e);
     res.status(500).json({ success: false, message: 'Failed to delete' });
   }
 };

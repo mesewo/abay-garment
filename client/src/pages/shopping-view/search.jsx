@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import ShoppingProductTile from "@/components/shopping-view/product-tile";
 import ShoppingHeader from "@/components/shopping-view/header";
@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/use-toast";
 
 function SearchProducts() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const initialKeyword = searchParams.get("keyword") || "";
   const [keyword, setKeyword] = useState(initialKeyword);
   const [page, setPage] = useState(1);
@@ -48,6 +49,7 @@ function SearchProducts() {
   function handleAddToCart(productId) {
     if (!user?.id) {
       toast({ title: "Please log in to add to cart" });
+      navigate("/auth/login");
       return;
     }
     dispatch(addToCart({ userId: user.id, productId, quantity: 1 })).then((result) => {

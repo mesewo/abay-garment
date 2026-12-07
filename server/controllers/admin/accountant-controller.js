@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Order from "../../models/Order.js";
 import ProductRequest from "../../models/ProductRequest.js";
 
@@ -12,7 +13,7 @@ export const getAllTransactions = async (req, res) => {
 
     return res.status(200).json({ success: true, data: orders });
   } catch (error) {
-    console.error("Accountant transactions error:", error);
+    logger.error("Accountant transactions error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to fetch transactions",
@@ -32,7 +33,7 @@ export const getAllRequests = async (req, res) => {
 
     return res.status(200).json({ success: true, data: requests });
   } catch (error) {
-    console.error("Accountant requests error:", error);
+    logger.error("Accountant requests error:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to fetch requests",
@@ -73,7 +74,7 @@ export const getAccountantStats = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Accountant stats error:", error);
+    logger.error("Accountant stats error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Failed to fetch stats" });

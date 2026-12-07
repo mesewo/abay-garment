@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { CalendarDateRangePicker } from "@/components/ui/date-range-picker";
 import { useDispatch, useSelector } from "react-redux";
-import { /*fetchSalesTrend,*/ fetchInventoryReport } from "@/store/store-keeper/report-slice";
+import { fetchInventoryReport } from "@/store/store-keeper/report-slice";
 import { fetchProductRequestTrend } from "@/store/productRequest-slice";
 import { LineChart } from "@/components/ui/charts";
 
@@ -16,7 +16,6 @@ export default function StoreKeeperReports() {
   });
 
   const { productRequestTrend } = useSelector(state => state.productRequest);
-  // console.log("productRequestTrend", productRequestTrend);
   // Per-seller expanded/collapsed state
   const [expandedSellers, setExpandedSellers] = useState({});
   // Per-seller status filter

@@ -10,10 +10,6 @@ import { Button } from "@/components/ui/button";
 export default function StorekeeperDashboard() {
   const dispatch = useDispatch();
   const { stats, loading, recentRequests = [] } = useSelector((state) => state.storeKeeperDashboard || {});
-  console.log("Dashboard stats:", stats);
-  // const recentOrders = Array.isArray(stats?.recentOrders) ? stats.recentOrders : [];
-  // console.log("Storekeeper Dashboard Stats:", stats);
-  // console.log("Recent Orders:", recentOrders);
   useEffect(() => {
     dispatch(fetchStorekeeperDashboardStats());
     dispatch(fetchRecentProductRequests());

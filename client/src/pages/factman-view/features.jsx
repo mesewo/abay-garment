@@ -13,7 +13,6 @@ function FactmanFeatures() {
   const { featureImageList } = useSelector((state) => state.commonFeature);
 
   function handleUploadFeatureImage() {
-    console.log("Trying to upload to DB:", uploadedImageUrl);
     if (!uploadedImageUrl) {
       alert("Please upload an image to Cloudinary first.");
       return;
@@ -24,8 +23,6 @@ function FactmanFeatures() {
         dispatch(getFeatureImages());
         setImageFile(null);
         setUploadedImageUrl("");
-      } else {
-        console.error("Failed to add image to DB", data);
       }
     });
   }
@@ -34,7 +31,7 @@ function FactmanFeatures() {
     axios
       .delete(`/api/common/feature/delete/${id}`)
       .then(() => dispatch(getFeatureImages()))
-      .catch((err) => console.error("Delete failed:", err));
+      .catch(() => {});
   }
 
   useEffect(() => {
@@ -65,7 +62,7 @@ function FactmanFeatures() {
             <img
               src={featureImgItem.image}
               className="w-full h-[300px] object-cover rounded-t-lg"
-              alt="feature"
+              alt={featureImgItem.title || "Featured banner"}
             />
             <Button
               onClick={() => handleDeleteFeatureImage(featureImgItem._id)}

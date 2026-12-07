@@ -2,8 +2,6 @@ import {
   BadgeCheck,
   ChartNoAxesCombined,
   LayoutDashboard,
-  ShoppingBasket,
-  Users,
   FileText,
   List,
   Store,
@@ -38,12 +36,6 @@ const storekeeperSidebarMenuItems = [
     path: "/storekeeper/requests",
     icon: <BadgeCheck className="w-5 h-5" />,
   },
-  // {
-  //   id: "users",
-  //   label: "Users",
-  //   path: "/storekeeper/users",
-  //   icon: <Users className="w-5 h-5" />,
-  // },
   {
     id: "reports",
     label: "Reports",

@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Feedback from "../../models/Feedback.js";
 import Order from "../../models/Order.js";
 import Product from "../../models/Product.js";
@@ -65,7 +66,7 @@ export const submitFeedback = async (req, res) => {
 
     return res.status(201).json({ success: true, data: feedback });
   } catch (error) {
-    console.error("Submit feedback error:", error);
+    logger.error("Submit feedback error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -78,7 +79,7 @@ export const getMyFeedback = async (req, res) => {
     );
     return res.status(200).json({ success: true, data: feedback });
   } catch (error) {
-    console.error("Get my feedback error:", error);
+    logger.error("Get my feedback error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -91,7 +92,7 @@ export const getProductFeedback = async (req, res) => {
     });
     return res.status(200).json({ success: true, data: feedbacks });
   } catch (error) {
-    console.error("Get product feedback error:", error);
+    logger.error("Get product feedback error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -109,7 +110,7 @@ export const getAllFeedback = async (req, res) => {
     const feedbacks = await Feedback.find(filter).lean();
     return res.status(200).json({ success: true, data: feedbacks });
   } catch (error) {
-    console.error("Get all feedback error:", error);
+    logger.error("Get all feedback error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };

@@ -148,7 +148,12 @@ export default function StoreKeeperStores() {
           onChange={(e) => { setPage(1); setSearchTerm(e.target.value); }}
         />
       </div>
-      <Button variant="outline" onClick={() => dispatch(fetchStores({ page, search: searchTerm }))} size="icon">
+      <Button
+        variant="outline"
+        aria-label="Refresh stores"
+        onClick={() => dispatch(fetchStores({ page, search: searchTerm }))}
+        size="icon"
+      >
         <RefreshCw className="h-5 w-5" />
       </Button>
     </div>

@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Product from "../../models/Product.js";
 import StoreProduct from "../../models/StoreProduct.js";
 import mongoose from "mongoose";
@@ -55,7 +56,7 @@ export const getFilteredProducts = async (req, res) => {
       total,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Some error occurred",
@@ -75,7 +76,7 @@ export const getStoreProductStock = async (req, res) => {
     }
     res.status(200).json({ success: true, quantity: storeProduct.quantity });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -97,7 +98,7 @@ export const getProductDetails = async (req, res) => {
       data: product,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Some error occurred",
@@ -181,7 +182,7 @@ export const getPublicStoreProducts = async (req, res) => {
 
     res.status(200).json({ success: true, data: products, page, limit, total });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

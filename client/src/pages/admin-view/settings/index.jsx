@@ -230,6 +230,7 @@ export default function SystemSettings() {
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400"
                     onClick={() => setShowOld(v => !v)}
                     tabIndex={-1}
+                    aria-label={showOld ? "Hide old password" : "Show old password"}
                   >
                     {showOld ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -259,6 +260,7 @@ export default function SystemSettings() {
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400"
                   onClick={() => setShowNew(v => !v)}
                   tabIndex={-1}
+                  aria-label={showNew ? "Hide new password" : "Show new password"}
                 >
                   {showNew ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -334,6 +336,7 @@ export default function SystemSettings() {
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400"
                   onClick={() => setShowConfirm(v => !v)}
                   tabIndex={-1}
+                  aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
                 >
                   {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -420,6 +423,7 @@ export default function SystemSettings() {
                             <>
                               <Button
                                 size="sm"
+                                aria-label={`Save setting ${setting.key}`}
                                 onClick={() => handleUpdateSetting(setting._id)}
                               >
                                 <Save className="w-4 h-4" />
@@ -427,6 +431,7 @@ export default function SystemSettings() {
                               <Button
                                 size="sm"
                                 variant="ghost"
+                                aria-label={`Cancel editing ${setting.key}`}
                                 onClick={() => setEditId(null)}
                               >
                                 <X className="w-4 h-4" />
@@ -437,6 +442,7 @@ export default function SystemSettings() {
                               <Button
                                 size="sm"
                                 variant="outline"
+                                aria-label={`Edit setting ${setting.key}`}
                                 onClick={() => {
                                   setEditId(setting._id);
                                   setEditValue(setting.value);
@@ -447,6 +453,7 @@ export default function SystemSettings() {
                               <Button
                                 size="sm"
                                 variant="ghost"
+                                aria-label={`Delete setting ${setting.key}`}
                                 onClick={() => handleDeleteSetting(setting._id)}
                               >
                                 <Trash2 className="w-4 h-4 text-red-500" />

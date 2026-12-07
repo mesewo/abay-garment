@@ -23,7 +23,6 @@ import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
 import { fetchAllStores } from "@/store/shop/store-slice";
-// import AbayProjectSlider from "@/components/shopping-view/abayProjectSlider";
 
 function ShoppingHome() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -53,6 +52,7 @@ function ShoppingHome() {
         title: "Please log in to add to cart",
         description: "Login is required to add items to cart.",
       });
+      navigate("/auth/login");
       return;
     }
 
@@ -117,7 +117,7 @@ function ShoppingHome() {
             className={`${
               index === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
             } absolute top-0 left-0 w-full h-full object-cover transition-all duration-1000`}
-            alt={`slide-${index}`}
+            alt={slide?.title || `Promotional banner ${index + 1}`}
           />
         ))}
         <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/30 to-transparent z-10" />
@@ -133,6 +133,7 @@ function ShoppingHome() {
         <Button
           variant="outline"
           size="icon"
+          aria-label="Previous slide"
           onClick={() =>
             setCurrentSlide(
               (prev) => (prev - 1 + featureImageList.length) % featureImageList.length
@@ -145,6 +146,7 @@ function ShoppingHome() {
         <Button
           variant="outline"
           size="icon"
+          aria-label="Next slide"
           onClick={() =>
             setCurrentSlide((prev) => (prev + 1) % featureImageList.length)
           }
@@ -153,11 +155,6 @@ function ShoppingHome() {
           <ChevronRightIcon className="w-6 h-6" />
         </Button>
       </div>
-
-      {/* Abay Project Slider */}
-      {/* <div className="my-12">
-        <AbayProjectSlider />
-      </div> */}
 
       {/* Our Stores Section */}
       <section className="py-12 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-black">

@@ -1,5 +1,5 @@
+import logger from "../../utils/logger.js";
 import Order from "../../models/Order.js";
-// import Product from "../../models/Product.js";
 import mongoose from "mongoose";
 
 // Generate sales report for a seller within a date range
@@ -67,7 +67,7 @@ export const generateSellerSalesReport = async (req, res) => {
 
     res.status(200).json({ success: true, data: sales });
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ success: false, message: "Some error occurred!" });
   }
 };

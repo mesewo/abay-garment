@@ -84,11 +84,10 @@ export default function Html5QrScanner({ onScanOrderId, onClose }) {
       .then(() => {
         isRunningRef.current = true;
       })
-      .catch((err) => {
+      .catch(() => {
         setCameraError(
           "Could not open the camera. Allow camera access, or type the order ID below."
         );
-        console.error("QR camera error:", err);
       });
 
     return () => {

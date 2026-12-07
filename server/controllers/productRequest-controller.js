@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import crypto from "crypto";
 import Product from "../models/Product.js";
 import StoreProduct from "../models/StoreProduct.js";
@@ -31,7 +32,6 @@ async function notifyFactmanIfLowOrOutOfStock(product) {
       seen: false,
       createdAt: new Date(),
     });
-    // console.log("Notification created for Factman!", product.title, product.totalStock);
   }
 }
 
@@ -122,7 +122,7 @@ export const requestProduct = async (req, res) => {
 
     return res.status(201).json({ success: true, request });
   } catch (err) {
-    console.error("Request product error:", err);
+    logger.error("Request product error:", err);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -203,7 +203,7 @@ export const approveProductRequest = async (req, res) => {
     return res.json({ success: true, message: "Product request approved", request });
 
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -227,7 +227,7 @@ export const rejectProductRequest = async (req, res) => {
     res.json({ success: true, message: "Product request rejected", request });
 
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -257,7 +257,7 @@ export const getMyRequests = async (req, res) => {
       .populate("store");
     res.json({ success: true, requests });
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -311,7 +311,6 @@ export async function notifyAllLowOrOutOfStockProducts() {
         seen: false,
         createdAt: new Date(),
       });
-      // console.log("Notification created for Factman!", product.title, product.totalStock);
     }
   }
 }

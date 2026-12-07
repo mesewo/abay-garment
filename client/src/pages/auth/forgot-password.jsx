@@ -12,8 +12,7 @@ function ForgotPassword() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Forgot password submitted:", email);
-    
+
     dispatch(forgotPassword({ email })).then((data) => {
       const { payload } = data;
       

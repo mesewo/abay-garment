@@ -176,12 +176,13 @@ export default function ProfileSection({ editable }) {
       <div className="flex flex-col items-center w-full h-full">
         <img
           src={URL.createObjectURL(imageFile)}
-          alt="Preview"
+          alt="Selected avatar preview"
           className="w-full h-full object-cover"
         />
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Remove selected image"
           className="absolute top-1 right-1 text-muted-foreground hover:text-foreground"
           onClick={e => { e.stopPropagation(); handleRemoveImage(); }}
         >
@@ -194,12 +195,13 @@ export default function ProfileSection({ editable }) {
       <div className="flex flex-col items-center w-full h-full">
         <img
           src={URL.createObjectURL(capturedImage)}
-          alt="Captured"
+          alt="Captured camera avatar preview"
           className="w-full h-full object-cover"
         />
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Remove captured photo"
           className="absolute top-1 right-1 text-muted-foreground hover:text-foreground"
           onClick={e => { e.stopPropagation(); handleRemoveImage(); }}
         >
@@ -212,7 +214,7 @@ export default function ProfileSection({ editable }) {
       <>
         <img
           src={user?.profile?.avatar || "/default-avatar.png"}
-          alt="Avatar"
+          alt={`${user?.userName || "User"} avatar`}
           className="w-full h-full object-cover"
           onError={e => { e.target.onerror = null; e.target.src = "/default-avatar.png"; }}
         />
@@ -260,6 +262,7 @@ export default function ProfileSection({ editable }) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Take a profile photo"
             className="absolute bottom-2 right-2 bg-white/80 hover:bg-white"
             onClick={e => { e.stopPropagation(); setShowCamera(v => !v); }}
             title="Take a photo"
@@ -307,8 +310,9 @@ export default function ProfileSection({ editable }) {
                 onClick={() => handleRevertAvatar(url)}
                 type="button"
                 title="Revert to this avatar"
+                aria-label={`Revert to previous avatar ${idx + 1}`}
               >
-                <img src={url} alt={`Avatar ${idx + 1}`} className="w-full h-full object-cover" />
+                <img src={url} alt={`Previous avatar ${idx + 1}`} className="w-full h-full object-cover" />
               </button>
             ))}
           </div>

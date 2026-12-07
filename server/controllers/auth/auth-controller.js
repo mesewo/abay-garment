@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { OAuth2Client } from "google-auth-library";
@@ -109,7 +110,7 @@ export const registerUser = async (req, res) => {
     await pending.save();
 
     sendOtpEmail(normalizedEmail, otp).catch((error) => {
-      console.error("Registration OTP email failed:", error);
+      logger.error("Registration OTP email failed:", error);
     });
 
     return res.status(200).json({
@@ -117,7 +118,7 @@ export const registerUser = async (req, res) => {
       message: "If this email can be registered, we sent a code.",
     });
   } catch (error) {
-    console.error("Register error:", error);
+    logger.error("Register error:", error);
     return res.status(500).json({ success: false, message: "Some error occurred" });
   }
 };
@@ -176,7 +177,7 @@ export const loginUser = async (req, res) => {
       user: publicUser(checkUser),
     });
   } catch (error) {
-    console.error("Login error:", error);
+    logger.error("Login error:", error);
     return res.status(500).json({ success: false, message: "Some error occurred" });
   }
 };
@@ -255,7 +256,7 @@ export const googleLogin = async (req, res) => {
       user: publicUser(user),
     });
   } catch (error) {
-    console.error("Google login error:", error);
+    logger.error("Google login error:", error);
     return res
       .status(401)
       .json({ success: false, message: "Google login failed. Please try again." });
@@ -296,11 +297,11 @@ export const forgotPassword = async (req, res) => {
           <p>This link is valid for 30 minutes.</p>
         </div>
       `,
-    }).catch((error) => console.error("Password reset email failed:", error));
+    }).catch((error) => logger.error("Password reset email failed:", error));
 
     return neutralForgotResponse(res);
   } catch (error) {
-    console.error("Forgot password error:", error);
+    logger.error("Forgot password error:", error);
     return res.status(500).json({
       success: false,
       message: "Error sending password reset email. Please try again later.",
@@ -354,7 +355,7 @@ export const resetPassword = async (req, res) => {
       message: "Password updated successfully. You can now login with your new password.",
     });
   } catch (error) {
-    console.error("Reset password error:", error);
+    logger.error("Reset password error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Error resetting password. Please try again." });
@@ -377,7 +378,7 @@ export const logoutAllSessions = async (req, res) => {
       message: "All sessions logged out successfully.",
     });
   } catch (error) {
-    console.error("Logout all sessions error:", error);
+    logger.error("Logout all sessions error:", error);
     return res.status(500).json({ success: false, message: "Could not log out all sessions." });
   }
 };
@@ -442,7 +443,7 @@ export const verifyEmailOTP = async (req, res) => {
       message: "Email verified and account created successfully",
     });
   } catch (error) {
-    console.error("Verify OTP error:", error);
+    logger.error("Verify OTP error:", error);
     if (error?.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -483,7 +484,7 @@ export const resendOTP = async (req, res) => {
 
     return res.json({ success: true, message: "OTP resent to your email." });
   } catch (error) {
-    console.error("Resend OTP error:", error);
+    logger.error("Resend OTP error:", error);
     return res.status(500).json({ success: false, message: "Could not resend OTP" });
   }
 };

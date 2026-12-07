@@ -148,6 +148,7 @@ export default function SecuritySection() {
           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400"
           onClick={() => setShowOld(v => !v)}
           tabIndex={-1}
+          aria-label={showOld ? "Hide old password" : "Show old password"}
         >
           {showOld ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
         </button>
@@ -253,6 +254,7 @@ export default function SecuritySection() {
           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400"
           onClick={() => setShowConfirm(v => !v)}
           tabIndex={-1}
+          aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
         >
           {showConfirm ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
         </button>

@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Product from "../../models/Product.js";
 import User from "../../models/User.js";
 import Order from "../../models/Order.js";
@@ -40,7 +41,7 @@ export const getDashboardStats = async (req, res) => {
       recentOrders,
     });
   } catch (error) {
-    console.error("Dashboard Stats Error:", error);
+    logger.error("Dashboard Stats Error:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch dashboard stats",

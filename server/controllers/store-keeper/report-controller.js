@@ -1,6 +1,6 @@
+import logger from "../../utils/logger.js";
 import Order from "../../models/Order.js";
 import User from "../../models/User.js";
-// import Product from "../../models/Product.js";
 
 // Sales trend for storekeeper
 export const generateSalesTrendReport = async (req, res) => {
@@ -66,7 +66,7 @@ export const generateInventoryReport = async (req, res) => {
     ]);
     res.json(sellersWithProducts);
   } catch (e) {
-    console.error("Inventory report error:", e);
+    logger.error("Inventory report error:", e);
     res.status(500).json({ success: false, message: "Failed to generate inventory report" });
   }
 };

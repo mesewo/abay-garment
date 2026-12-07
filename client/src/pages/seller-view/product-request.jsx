@@ -46,8 +46,8 @@ export default function SellerProductRequest() {
         const factoryProds = prodRes.data.data || [];
         setProducts(factoryProds);
         dispatch(fetchMyRequests());
-      } catch (err) {
-        console.error("Failed to fetch factory products:", err);
+      } catch {
+        // Handled by global axios interceptor
       }
     };
     fetchInitialData();
@@ -573,6 +573,7 @@ export default function SellerProductRequest() {
                           variant="ghost"
                           size="icon"
                           title="Delete Request"
+                          aria-label={`Delete request for ${r.product?.title || "product"}`}
                           onClick={() => handleDeleteRequest(r._id)}
                         >
                           <Trash2 className="w-5 h-5 text-red-600" />

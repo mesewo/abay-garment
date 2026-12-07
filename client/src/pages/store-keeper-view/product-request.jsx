@@ -421,6 +421,8 @@ export default function StorekeeperProductRequests() {
               <Badge className="flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-200">
                 Status: {statusFilter}
                 <button
+                  type="button"
+                  aria-label="Clear status filter"
                   onClick={() => setStatusFilter("all")}
                   className="ml-1 p-1 rounded-full hover:bg-gray-300"
                 >
@@ -434,6 +436,8 @@ export default function StorekeeperProductRequests() {
               <Badge className="flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-200">
                 Seller: {uniqueRequestors.find(s => s._id === requestorFilter)?.userName || "Unknown"}
                 <button
+                  type="button"
+                  aria-label="Clear seller filter"
                   onClick={() => setRequestorFilter("all")}
                   className="ml-1 p-1 rounded-full hover:bg-gray-300"
                 >
@@ -447,6 +451,8 @@ export default function StorekeeperProductRequests() {
               <Badge className="flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-200">
                 Category: {categoryFilter}
                 <button
+                  type="button"
+                  aria-label="Clear category filter"
                   onClick={() => setCategoryFilter("all")}
                   className="ml-1 p-1 rounded-full hover:bg-gray-300"
                 >
@@ -460,6 +466,8 @@ export default function StorekeeperProductRequests() {
               <Badge className="flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-200">
                 Search: {searchTerm}
                 <button
+                  type="button"
+                  aria-label="Clear search filter"
                   onClick={() => setSearchTerm("")}
                   className="ml-1 p-1 rounded-full hover:bg-gray-300"
                 >
@@ -473,6 +481,8 @@ export default function StorekeeperProductRequests() {
               <Badge className="flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-200">
                 Time: {timeOptions.find(t => t.value === timeRange)?.label}
                 <button
+                  type="button"
+                  aria-label="Clear time range filter"
                   onClick={() => setTimeRange("all")}
                   className="ml-1 p-1 rounded-full hover:bg-gray-300"
                 >
@@ -566,6 +576,11 @@ export default function StorekeeperProductRequests() {
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={
+                        expandedRequestors[group.requestor._id]
+                          ? `Collapse requests from ${group.requestor.userName}`
+                          : `Expand requests from ${group.requestor.userName}`
+                      }
                       className="text-gray-500 hover:text-gray-700 p-2"
                     >
                       {expandedRequestors[group.requestor._id] ? (
@@ -679,6 +694,7 @@ export default function StorekeeperProductRequests() {
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={bulkExpanded ? "Collapse bulk requests" : "Expand bulk requests"}
                     className="text-gray-500 hover:text-gray-700 p-2"
                   >
                     {bulkExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}

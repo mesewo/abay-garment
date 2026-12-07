@@ -14,6 +14,8 @@ function Modal({ open, onClose, children }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md relative">
         <button
+          type="button"
+          aria-label="Close order details modal"
           className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
           onClick={onClose}
         >
@@ -69,7 +71,6 @@ export default function SellerDashboard() {
 
   const recentOrdersColumns = [
     { header: "Order ID", accessor: "_id", cell: ({ row }) => row._id.slice(-8) },
-    // { header: "Customer", accessor: "customerName" },
     { header: "Items", accessor: "itemCount" },
     { header: "Amount", accessor: "totalAmount", cell: ({ row }) => `Br${row.totalAmount}` },
     { header: "Status", accessor: "status", cell: ({ row }) => <StatusBadge status={row.status} /> },

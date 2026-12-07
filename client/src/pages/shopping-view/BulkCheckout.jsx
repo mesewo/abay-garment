@@ -7,6 +7,7 @@ import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import Address from "@/components/shopping-view/address";
 import { fetchBulkCartItems, clearBulkCart } from "@/store/shop/bulkcart-slice";
+import { getEffectivePrice } from "@/lib/utils";
 
 const BULK_DISCOUNT_PERCENT = 10; // indicative discount shown before a quote
 
@@ -54,8 +55,7 @@ export default function BulkCheckout() {
     addressInfo.address && addressInfo.city && addressInfo.pincode && addressInfo.phone;
 
   const subtotal = bulkCartItems.reduce(
-    (sum, item) =>
-      sum + (item.salePrice > 0 ? item.salePrice : item.price) * item.quantity,
+    (sum, item) => sum + getEffectivePrice(item) * item.quantity,
     0
   );
   const discount = (subtotal * BULK_DISCOUNT_PERCENT) / 100;
@@ -147,7 +147,11 @@ export default function BulkCheckout() {
   return (
     <div className="container mx-auto w-full px-2 py-8 sm:px-4">
       <div className="relative h-[240px] w-full overflow-hidden rounded-lg">
-        <img src={img} className="h-full w-full object-cover" alt="" />
+        <img
+          src={img}
+          className="h-full w-full object-cover"
+          alt="Abay Garment bulk checkout banner"
+        />
       </div>
       <h1 className="mb-2 mt-6 text-center text-3xl font-bold">Bulk Order Request</h1>
       <p className="mx-auto mb-8 max-w-2xl text-center text-sm text-muted-foreground">
@@ -174,11 +178,7 @@ export default function BulkCheckout() {
                     <span className="text-muted-foreground">x {item.quantity}</span>
                   </span>
                   <span>
-                    Br
-                    {(
-                      (item.salePrice > 0 ? item.salePrice : item.price) *
-                      item.quantity
-                    ).toLocaleString()}
+                    Br{(getEffectivePrice(item) * item.quantity).toLocaleString()}
                   </span>
                 </li>
               ))}

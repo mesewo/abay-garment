@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Product from "../../models/Product.js";
 
 export const searchProducts = async (req, res) => {
@@ -38,7 +39,7 @@ export const searchProducts = async (req, res) => {
       total,
     });
   } catch (error) {
-    console.log(error);
+    logger.info(error);
     res.status(500).json({
       success: false,
       message: "Error",

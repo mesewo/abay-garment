@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import express from "express";
 import Order from "../../models/Order.js";
 import { requireRole } from "../../middleware/auth.js";
@@ -27,7 +28,7 @@ router.get("/", validate({ query: z.object({ ref: z.string().min(1).max(200) }).
       store: order.store,
     });
   } catch (error) {
-    console.error("QR lookup error:", error);
+    logger.error("QR lookup error:", error);
     return res.status(500).json({ success: false, message: "Server error fetching order" });
   }
 });
@@ -70,7 +71,7 @@ router.post("/verify", validate({ body: z.object({ orderId: objectIdSchema }).pa
 
     return res.json({ message: "Order marked as verified", orderId: order._id });
   } catch (error) {
-    console.error("QR verify error:", error);
+    logger.error("QR verify error:", error);
     return res.status(500).json({ success: false, message: "Server error updating order" });
   }
 });

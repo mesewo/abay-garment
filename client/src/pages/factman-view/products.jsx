@@ -1,8 +1,3 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-// import { useDispatch, useSelector } from "react-redux";
-import { fetchProductWithFeedbacks, clearProductDetails } from "@/store/factman/products-slice";
-// import { useState } from "react";
-
 import { Fragment, useEffect, useState } from "react";
 import ProductImageUpload from "@/components/factman-view/image-upload";
 import FactmanProductTile from "@/components/factman-view/product-tile";
@@ -104,8 +99,6 @@ function FactmanProducts() {
   const [uploadedImageUrl, setUploadedImageUrl] = useState("");
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [currentlyEditingProductId, setCurrentlyEditingProductId] = useState(null);
-  const [openDetailsId, setOpenDetailsId] = useState(null);
-  const { productDetails } = useSelector((state) => state.factmanProducts);
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [searchField, setSearchField] = useState("title");
@@ -176,16 +169,6 @@ function FactmanProducts() {
         });
       }
     });
-  }
-
-  // function handleViewDetails(productId) {
-  // setOpenDetailsId(productId);
-  // dispatch(fetchProductWithFeedbacks(productId));
-  // }
-
-  function handleCloseDetails() {
-    setOpenDetailsId(null);
-    dispatch(clearProductDetails());
   }
 
   function isProductFormValid() {
@@ -400,7 +383,6 @@ function FactmanProducts() {
                   setCurrentEditedId={setCurrentlyEditingProductId}
                   product={product}
                   handleDelete={handleProductDeletion}
-                  // onViewDetails={handleViewDetails}
                 />
               ))
             ) : (
@@ -455,37 +437,6 @@ function FactmanProducts() {
         </SheetContent>
       </Sheet>
 
-      {/* Product Details Dialog */}
-
-      <Dialog open={!!openDetailsId} onOpenChange={handleCloseDetails}>
-        <DialogContent>
-          {productDetails ? (
-            <div>
-              <h2 className="text-2xl font-bold mb-2">{productDetails.title}</h2>
-              <img src={productDetails.image} alt={productDetails.title} className="w-full max-w-xs mb-4" />
-              <div className="mb-2">{productDetails.description}</div>
-              <div className="mb-2">Stock: {productDetails.totalStock}</div>
-              <div className="mb-4">Category: {productDetails.category}</div>
-              <h3 className="font-bold mb-2">Feedbacks</h3>
-              {productDetails.feedbacks && productDetails.feedbacks.length > 0 ? (
-                productDetails.feedbacks.map(fb => (
-                  <div key={fb._id} className="border-b py-2 flex justify-between items-center">
-                    <div>
-                      <strong>{fb.userName}</strong>: {fb.comment}
-                      <span className="ml-2 text-yellow-600">({fb.rating}★)</span>
-                    </div>
-                    {/* Add edit/delete buttons here if Factman can CRUD feedbacks */}
-                  </div>
-                ))
-              ) : (
-                <div className="text-muted-foreground">No feedbacks yet.</div>
-              )}
-            </div>
-          ) : (
-            <div>Loading...</div>
-          )}
-        </DialogContent>
-      </Dialog>
     </Fragment>
   );
 }

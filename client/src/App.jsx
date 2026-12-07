@@ -1,8 +1,8 @@
-import { Route, Routes, Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { Route, Routes, Navigate, Outlet } from "react-router-dom";
+import { Suspense, lazy, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-// Layouts
+// Layouts (eager)
 import AuthLayout from "./components/auth/layout";
 import AdminLayout from "./components/admin-view/layout";
 import FactmanLayout from "./components/factman-view/layout";
@@ -11,79 +11,85 @@ import StoreKeeperLayout from "./components/store-keeper-view/layout";
 import SellerLayout from "./components/seller-view/layout";
 import AccountantLayout from "./components/accountant-view/layout";
 
-// Auth pages
-import AuthLogin from "./pages/auth/login";
-import AuthRegister from "./pages/auth/register";
-import ForgotPasswordPage from "@/pages/auth/forgot-password";
-
-// Admin pages
-import AdminDashboard from "./pages/admin-view/dashboard";
-import AdminProducts from "./pages/admin-view/products";
-import AdminOrders from "./pages/admin-view/orders";
-import AdminFeatures from "./pages/admin-view/features";
-import AdminFeedback from "./pages/admin-view/feedback";
-import AdminReports from "./pages/admin-view/reports";
-import SystemSettings from "./pages/admin-view/settings";
-import AdminUsers from "./pages/admin-view/users";
-import AdminAccountant from "./pages/admin-view/accountant";
-
-// Factman pages
-import FactmanProducts from "./pages/factman-view/products";
-import FactmanUsers from "./pages/factman-view/users";
-import FactmanOrders from "./pages/factman-view/orders";
-import FactmanReports from "./pages/factman-view/reports";
-import FactmanFeedback from "./pages/factman-view/feedback";
-import FactmanFeatures from "./pages/factman-view/features";
-import FactmanSettings from "./pages/factman-view/settings";
-import FactmanDashboard from "./pages/factman-view/dashboard";
-
-// Store Keeper pages
-import StoreKeeperDashboard from "./pages/store-keeper-view/dashboard";
-import StoreKeeperStore from "./pages/store-keeper-view/store";
-import InventoryManagement from "./pages/store-keeper-view/inventory";
-import StorekeeperProductRequests from "./pages/store-keeper-view/product-request";
-import StoreKeeperReports from "./pages/store-keeper-view/reports";
-import StorekeeperSettings from "./pages/store-keeper-view/settings";
-
-// Accountant pages
-import AccountantDashboard from "./pages/accountant-view/dashboard";
-import AccountantTransactions from "./pages/accountant-view/transactions";
-import AccountantRequests from "./pages/accountant-view/requests";
-import AccountantReports from "./pages/accountant-view/reports";
-
-// Shopping pages
-import ShoppingHome from "./pages/shopping-view/home";
-// import ShoppingListing from "./pages/shopping-view/listing";
-import ShoppingCheckout from "./pages/shopping-view/checkout";
-import ShoppingAccount from "./pages/shopping-view/account";
-import PaymentSuccessPage from "./pages/shopping-view/payment-success";
-import StorePage from "@/pages/shopping-view/store";
-import SearchProducts from "./pages/shopping-view/search";
-// import SearchProducts from "./pages/shopping-view/search";
-import AboutPage from "@/pages/shopping-view/about";
-import ContactPage from "@/pages/shopping-view/contact";
-import BulkCheckout from "./pages/shopping-view/BulkCheckout";
-import BulkRequest from "./pages/shopping-view/BulkRequestPage";
-
-// Other components
-import NotFound from "./pages/not-found";
-import UnauthPage from "./pages/unauth-page";
+// Common components (eager)
 import CheckAuth from "./components/common/check-auth";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Seller pages
-import SellerProducts from "./pages/seller-view/products";
-import SellerOrders from "./pages/seller-view/orders";
-import SellerReports from "./pages/seller-view/reports";
-import SellerDashboard from "./pages/seller-view/dashboard";
-import SellerRequestProducts from "./pages/seller-view/product-request";
-import SellerSettings from "./pages/seller-view/settings";
-
-// Landing page
-import LandingPage from "./pages/landing-page/LandingPage";
-
 // Redux
 import { checkAuth } from "./store/auth-slice";
+
+// Auth pages
+const AuthLogin = lazy(() => import("./pages/auth/login"));
+const AuthRegister = lazy(() => import("./pages/auth/register"));
+const ForgotPasswordPage = lazy(() => import("@/pages/auth/forgot-password"));
+
+// Admin pages
+const AdminDashboard = lazy(() => import("./pages/admin-view/dashboard"));
+const AdminProducts = lazy(() => import("./pages/admin-view/products"));
+const AdminOrders = lazy(() => import("./pages/admin-view/orders"));
+const AdminFeatures = lazy(() => import("./pages/admin-view/features"));
+const AdminFeedback = lazy(() => import("./pages/admin-view/feedback"));
+const AdminReports = lazy(() => import("./pages/admin-view/reports"));
+const SystemSettings = lazy(() => import("./pages/admin-view/settings"));
+const AdminUsers = lazy(() => import("./pages/admin-view/users"));
+const AdminAccountant = lazy(() => import("./pages/admin-view/accountant"));
+
+// Factman pages
+const FactmanProducts = lazy(() => import("./pages/factman-view/products"));
+const FactmanUsers = lazy(() => import("./pages/factman-view/users"));
+const FactmanOrders = lazy(() => import("./pages/factman-view/orders"));
+const FactmanReports = lazy(() => import("./pages/factman-view/reports"));
+const FactmanFeedback = lazy(() => import("./pages/factman-view/feedback"));
+const FactmanFeatures = lazy(() => import("./pages/factman-view/features"));
+const FactmanSettings = lazy(() => import("./pages/factman-view/settings"));
+const FactmanDashboard = lazy(() => import("./pages/factman-view/dashboard"));
+
+// Store Keeper pages
+const StoreKeeperDashboard = lazy(() => import("./pages/store-keeper-view/dashboard"));
+const StoreKeeperStore = lazy(() => import("./pages/store-keeper-view/store"));
+const InventoryManagement = lazy(() => import("./pages/store-keeper-view/inventory"));
+const StorekeeperProductRequests = lazy(() => import("./pages/store-keeper-view/product-request"));
+const StoreKeeperReports = lazy(() => import("./pages/store-keeper-view/reports"));
+const StorekeeperSettings = lazy(() => import("./pages/store-keeper-view/settings"));
+
+// Accountant pages
+const AccountantDashboard = lazy(() => import("./pages/accountant-view/dashboard"));
+const AccountantTransactions = lazy(() => import("./pages/accountant-view/transactions"));
+const AccountantRequests = lazy(() => import("./pages/accountant-view/requests"));
+const AccountantReports = lazy(() => import("./pages/accountant-view/reports"));
+
+// Shopping pages
+const ShoppingHome = lazy(() => import("./pages/shopping-view/home"));
+const ShoppingCheckout = lazy(() => import("./pages/shopping-view/checkout"));
+const ShoppingAccount = lazy(() => import("./pages/shopping-view/account"));
+const PaymentSuccessPage = lazy(() => import("./pages/shopping-view/payment-success"));
+const StorePage = lazy(() => import("@/pages/shopping-view/store"));
+const SearchProducts = lazy(() => import("./pages/shopping-view/search"));
+const AboutPage = lazy(() => import("@/pages/shopping-view/about"));
+const ContactPage = lazy(() => import("@/pages/shopping-view/contact"));
+const BulkCheckout = lazy(() => import("./pages/shopping-view/BulkCheckout"));
+const BulkRequest = lazy(() => import("./pages/shopping-view/BulkRequestPage"));
+
+// Seller pages
+const SellerProducts = lazy(() => import("./pages/seller-view/products"));
+const SellerOrders = lazy(() => import("./pages/seller-view/orders"));
+const SellerReports = lazy(() => import("./pages/seller-view/reports"));
+const SellerDashboard = lazy(() => import("./pages/seller-view/dashboard"));
+const SellerRequestProducts = lazy(() => import("./pages/seller-view/product-request"));
+const SellerSettings = lazy(() => import("./pages/seller-view/settings"));
+
+// Public & fallback pages
+const LandingPage = lazy(() => import("./pages/landing-page/LandingPage"));
+const NotFound = lazy(() => import("./pages/not-found"));
+const UnauthPage = lazy(() => import("./pages/unauth-page"));
+
+function RouteLoader() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center p-6">
+      <Skeleton className="h-[300px] w-full max-w-3xl" />
+    </div>
+  );
+}
 
 // --- RootRedirect helper ---
 function RootRedirect({ isAuthenticated, user }) {
@@ -113,7 +119,7 @@ function App() {
     dispatch(checkAuth());
   }, [dispatch]);
 
-  if (isLoading) return <Skeleton className="w-[800] bg-black h-[600px]" />;
+  if (isLoading) return <Skeleton className="w-full max-w-3xl bg-black h-[600px]" />;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
@@ -122,7 +128,9 @@ function App() {
         <Route
           path="/"
           element={
-            <RootRedirect isAuthenticated={isAuthenticated} user={user} />
+            <Suspense fallback={<RouteLoader />}>
+              <RootRedirect isAuthenticated={isAuthenticated} user={user} />
+            </Suspense>
           }
         />
 
@@ -131,7 +139,9 @@ function App() {
           path="/auth"
           element={
             <CheckAuth isAuthenticated={isAuthenticated} user={user}>
-              <AuthLayout />
+              <Suspense fallback={<RouteLoader />}>
+                <AuthLayout />
+              </Suspense>
             </CheckAuth>
           }
         >
@@ -149,7 +159,9 @@ function App() {
               user={user}
               allowedRoles={["admin"]}
             >
-              <AdminLayout />
+              <Suspense fallback={<RouteLoader />}>
+                <AdminLayout />
+              </Suspense>
             </CheckAuth>
           }
         >
@@ -173,7 +185,9 @@ function App() {
               user={user}
               allowedRoles={["factman"]}
             >
-              <FactmanLayout />
+              <Suspense fallback={<RouteLoader />}>
+                <FactmanLayout />
+              </Suspense>
             </CheckAuth>
           }
         >
@@ -196,9 +210,11 @@ function App() {
               user={user}
               allowedRoles={["seller"]}
             >
-              <div className="p-4">
-                <SellerLayout />
-              </div>
+              <Suspense fallback={<RouteLoader />}>
+                <div className="p-4">
+                  <SellerLayout />
+                </div>
+              </Suspense>
             </CheckAuth>
           }
         >
@@ -219,7 +235,9 @@ function App() {
               user={user}
               allowedRoles={["store_keeper"]}
             >
-              <StoreKeeperLayout />
+              <Suspense fallback={<RouteLoader />}>
+                <StoreKeeperLayout />
+              </Suspense>
             </CheckAuth>
           }
         >
@@ -240,7 +258,9 @@ function App() {
               user={user}
               allowedRoles={["accountant"]}
             >
-              <AccountantLayout />
+              <Suspense fallback={<RouteLoader />}>
+                <AccountantLayout />
+              </Suspense>
             </CheckAuth>
           }
         >
@@ -250,35 +270,53 @@ function App() {
           <Route path="reports" element={<AccountantReports />} />
         </Route>
 
-        {/* Shopping Routes (protected) */}
+        {/* Shopping Routes (single Suspense boundary for the shopping role group) */}
         <Route
-          path="/shop"
           element={
-            <CheckAuth isAuthenticated={isAuthenticated} user={user}>
-              <ShoppingLayout />
-            </CheckAuth>
+            <Suspense fallback={<RouteLoader />}>
+              <Outlet />
+            </Suspense>
           }
         >
-          <Route path="home" element={<ShoppingHome />} />
-          <Route path="bulk-checkout" element={<BulkCheckout />} />
-          {/* <Route path="listing" element={<ShoppingListing />} /> */}
-          <Route path="checkout" element={<ShoppingCheckout />} />
-          <Route path="account" element={<ShoppingAccount />} />
-          <Route path="payment-success" element={<PaymentSuccessPage />} />
-          <Route path="about" element={<AboutPage />} />
-          <Route path="contact" element={<ContactPage />} />
+          <Route
+            path="/shop"
+            element={
+              <CheckAuth isAuthenticated={isAuthenticated} user={user}>
+                <ShoppingLayout />
+              </CheckAuth>
+            }
+          >
+            <Route path="home" element={<ShoppingHome />} />
+            <Route path="bulk-checkout" element={<BulkCheckout />} />
+            <Route path="checkout" element={<ShoppingCheckout />} />
+            <Route path="account" element={<ShoppingAccount />} />
+            <Route path="payment-success" element={<PaymentSuccessPage />} />
+            <Route path="about" element={<AboutPage />} />
+            <Route path="contact" element={<ContactPage />} />
+          </Route>
+
+          <Route path="/shop/store/:storeId" element={<StorePage />} />
+          <Route path="/shop/search" element={<SearchProducts />} />
+          <Route path="/shop/bulk-request" element={<BulkRequest />} />
         </Route>
 
-        {/* Public Store Page Route */}
-        <Route path="/shop/store/:storeId" element={<StorePage />} />
-        <Route path="/shop/search" element={<SearchProducts />} />
-
-        {/* Public Bulk Product Page Route */}
-        <Route path="/shop/bulk-request" element={<BulkRequest />} />
-
         {/* Other Pages */}
-        <Route path="/unauth-page" element={<UnauthPage />} />
-        <Route path="*" element={<NotFound />} />
+        <Route
+          path="/unauth-page"
+          element={
+            <Suspense fallback={<RouteLoader />}>
+              <UnauthPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <Suspense fallback={<RouteLoader />}>
+              <NotFound />
+            </Suspense>
+          }
+        />
       </Routes>
     </div>
   );

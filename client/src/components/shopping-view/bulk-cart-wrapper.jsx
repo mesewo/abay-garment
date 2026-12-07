@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
 import BulkCartItemsContent from "./bulk-cart-items-content";
+import { getEffectivePrice } from "@/lib/utils";
 
 function BulkCartWrapper({ bulkCartItems, setOpenBulkCartSheet }) {
   const navigate = useNavigate();
@@ -10,11 +11,7 @@ function BulkCartWrapper({ bulkCartItems, setOpenBulkCartSheet }) {
     bulkCartItems && bulkCartItems.length > 0
       ? bulkCartItems.reduce(
           (sum, currentItem) =>
-            sum +
-            (currentItem?.salePrice > 0
-              ? currentItem?.salePrice
-              : currentItem?.price) *
-              currentItem?.quantity,
+            sum + getEffectivePrice(currentItem) * currentItem?.quantity,
           0
         )
       : 0;
@@ -34,10 +31,10 @@ function BulkCartWrapper({ bulkCartItems, setOpenBulkCartSheet }) {
       <div className="mt-8 space-y-4">
         <div className="flex justify-between">
           <span className="font-bold">Total</span>
-          <span className="font-bold">Br{totalBulkCartAmount}</span>
+          <span className="font-bold">Br{totalBulkCartAmount.toFixed(2)}</span>
         </div>
       </div>
-      
+
       <Button
         onClick={() => {
           navigate("/shop/bulk-checkout");

@@ -282,7 +282,6 @@ export default function FactmanFeedback() {
               groupedFeedbacks.map(({ product, feedbacks }) => {
                 const isExpanded = expandedProducts[product?._id || "unknown"];
                 const displayFeedbacks = isExpanded ? feedbacks : [feedbacks[0]];
-                console.log("Product in feedback table:", product);
                 return (
                   <Fragment key={product?._id || "unknown"}>
                     {displayFeedbacks.map((feedback, idx) => (
@@ -322,6 +321,7 @@ export default function FactmanFeedback() {
                                   <Button 
                                     variant="ghost" 
                                     size="icon" 
+                                    aria-label={`Preview ${product?.title || product?.name || "product"} image`}
                                     className="h-8 w-8 p-0"
                                     onClick={(e) => e.stopPropagation()}
                                   >

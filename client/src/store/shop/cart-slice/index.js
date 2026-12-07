@@ -1,5 +1,6 @@
 import axios from "axios";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { getEffectivePrice } from "@/lib/utils";
 
 const initialState = {
   cartItems: [],
@@ -79,8 +80,25 @@ export const updateCartQuantity = createAsyncThunk(
 const applyCart = (state, action) => {
   state.isLoading = false;
   state.error = null;
-  state.cartItems = action.payload.data;
-  state.isBulk = action.payload.data?.isBulk || false;
+  const payloadData = action.payload?.data;
+  if (payloadData && Array.isArray(payloadData.items)) {
+    state.cartItems = {
+      ...payloadData,
+      items: payloadData.items.map((item) => {
+        const price = item?.price ?? item?.productId?.price ?? null;
+        const salePrice = item?.salePrice ?? item?.productId?.salePrice ?? null;
+        return {
+          ...item,
+          price,
+          salePrice,
+          effectivePrice: getEffectivePrice({ price, salePrice }),
+        };
+      }),
+    };
+  } else {
+    state.cartItems = payloadData;
+  }
+  state.isBulk = payloadData?.isBulk || false;
 };
 
 const keepCart = (state, action) => {

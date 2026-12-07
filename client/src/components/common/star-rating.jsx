@@ -5,6 +5,8 @@ function StarRatingComponent({ rating, handleRatingChange }) {
   return [1, 2, 3, 4, 5].map((star) => (
     <Button
       key={star}
+      type="button"
+      aria-label={`Rate ${star} ${star === 1 ? "star" : "stars"}`}
       className={`p-2 rounded-full transition-colors ${
         star <= rating
           ? "text-yellow-500 hover:bg-black"

@@ -6,6 +6,7 @@ import {
   deleteBulkCartItem,
 } from "@/store/shop/bulkcart-slice";
 import { useToast } from "../ui/use-toast";
+import { getEffectivePrice } from "@/lib/utils";
 
 const MIN_BULK_QUANTITY = 10;
 
@@ -70,17 +71,26 @@ function BulkCartItemsContent({ cartItem }) {
     });
   }
 
+  const effectivePrice = getEffectivePrice(cartItem);
+  const hasSale = Number(cartItem?.salePrice) > 0 && Number(cartItem?.salePrice) !== Number(cartItem?.price);
+
   return (
     <div className="flex items-center space-x-4 p-4 rounded-lg bg-white dark:bg-gray-800 shadow dark:shadow-gray-700">
       <img
         src={cartItem?.image}
-        alt={cartItem?.title}
+        alt={cartItem?.title || "Product image"}
         className="w-20 h-20 rounded object-cover border border-gray-200 dark:border-gray-600"
       />
       <div className="flex-1">
         <h3 className="font-extrabold text-gray-800 dark:text-gray-100">
           {cartItem?.title}
         </h3>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+          <span>Br{effectivePrice.toFixed(2)} each</span>
+          {hasSale && (
+            <span className="line-through">Br{Number(cartItem.price).toFixed(2)}</span>
+          )}
+        </div>
         <div className="flex items-center gap-2 mt-1">
           <Button
             variant="outline"
@@ -88,6 +98,7 @@ function BulkCartItemsContent({ cartItem }) {
             size="icon"
             disabled={cartItem?.quantity <= MIN_BULK_QUANTITY}
             onClick={() => handleUpdateQuantity(cartItem, "minus")}
+            aria-label={`Decrease bulk quantity for ${cartItem?.title || "item"}`}
           >
             <Minus className="w-4 h-4 text-gray-700 dark:text-gray-300" />
             <span className="sr-only">Decrease</span>
@@ -100,6 +111,7 @@ function BulkCartItemsContent({ cartItem }) {
             className="h-8 w-8 rounded-full border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
             size="icon"
             onClick={() => handleUpdateQuantity(cartItem, "plus")}
+            aria-label={`Increase bulk quantity for ${cartItem?.title || "item"}`}
           >
             <Plus className="w-4 h-4 text-gray-700 dark:text-gray-300" />
             <span className="sr-only">Increase</span>
@@ -108,17 +120,18 @@ function BulkCartItemsContent({ cartItem }) {
       </div>
       <div className="flex flex-col items-end">
         <p className="font-semibold text-gray-800 dark:text-gray-100">
-          Br
-          {(
-            (cartItem?.salePrice > 0 ? cartItem?.salePrice : cartItem?.price) *
-            cartItem?.quantity
-          ).toFixed(2)}
+          Br{(effectivePrice * cartItem?.quantity).toFixed(2)}
         </p>
-        <Trash
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
           onClick={() => handleCartItemDelete(cartItem)}
-          className="cursor-pointer mt-1 text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400"
-          size={20}
-        />
+          className="h-8 w-8 mt-1 text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400"
+          aria-label={`Remove ${cartItem?.title || "item"} from bulk cart`}
+        >
+          <Trash className="w-4 h-4" />
+        </Button>
       </div>
     </div>
   );

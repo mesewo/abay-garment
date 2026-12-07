@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { createNewOrder } from "@/store/shop/order-slice";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
+import { getEffectivePrice } from "@/lib/utils";
 
 export default function ShoppingCheckout() {
   const dispatch = useDispatch();
@@ -28,8 +29,7 @@ export default function ShoppingCheckout() {
 
   const totalCartAmount =
     cartItems?.items?.reduce(
-      (sum, itm) =>
-        sum + (itm.salePrice > 0 ? itm.salePrice : itm.price) * itm.quantity,
+      (sum, itm) => sum + getEffectivePrice(itm) * itm.quantity,
       0
     ) || 0;
 
@@ -130,7 +130,11 @@ export default function ShoppingCheckout() {
   return (
     <div className="flex flex-col">
       <div className="relative h-[300px] w-full overflow-hidden">
-        <img src={img} className="h-full w-full object-cover" />
+        <img
+          src={img}
+          alt="Abay Garment checkout banner"
+          className="h-full w-full object-cover"
+        />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-5 p-5">
         <Address
@@ -144,7 +148,7 @@ export default function ShoppingCheckout() {
           <div className="mt-8 space-y-4">
             <div className="flex justify-between">
               <span className="font-bold">Total</span>
-              <span className="font-bold">Br{totalCartAmount}</span>
+              <span className="font-bold">Br{totalCartAmount.toFixed(2)}</span>
             </div>
           </div>
           <div className="mt-4 w-full">

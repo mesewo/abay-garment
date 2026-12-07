@@ -71,6 +71,7 @@ function LandingPage() {
         title: "Please log in to add to cart",
         description: "Login is required to add items to cart.",
       });
+      navigate("/auth/login");
       return;
     }
 
@@ -140,7 +141,7 @@ function LandingPage() {
                 ? "opacity-100 scale-100"
                 : "opacity-0 scale-105"
             } absolute top-0 left-0 w-full h-full object-cover transition-all duration-1000`}
-            alt={`slide-${index}`}
+            alt={slide?.title || `Promotional banner ${index + 1}`}
           />
         ))}
         {/* Overlay */}
@@ -159,6 +160,7 @@ function LandingPage() {
         <Button
           variant="outline"
           size="icon"
+          aria-label="Previous slide"
           onClick={() =>
             setCurrentSlide(
               (prev) =>
@@ -172,6 +174,7 @@ function LandingPage() {
         <Button
           variant="outline"
           size="icon"
+          aria-label="Next slide"
           onClick={() =>
             setCurrentSlide((prev) => (prev + 1) % featureImageList.length)
           }

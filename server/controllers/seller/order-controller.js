@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Order from "../../models/Order.js";
 import { changeOrderStatus } from "../../helpers/order-status.js";
 
@@ -15,7 +16,7 @@ export const getAllOrdersOfSeller = async (req, res) => {
     const orders = await Order.find({ seller: req.user.id }).sort({ createdAt: -1 });
     return res.status(200).json({ success: true, data: orders });
   } catch (error) {
-    console.error("Seller orders error:", error);
+    logger.error("Seller orders error:", error);
     return res.status(500).json({ success: false, message: "Some error occurred!" });
   }
 };
@@ -41,7 +42,7 @@ export const getOrderDetailsForSeller = async (req, res) => {
     }
     return res.status(200).json({ success: true, data: order });
   } catch (error) {
-    console.error("Seller order details error:", error);
+    logger.error("Seller order details error:", error);
     return res.status(500).json({ success: false, message: "Some error occurred!" });
   }
 };
@@ -78,7 +79,7 @@ export const updateOrderStatusForSeller = async (req, res) => {
       data: result.order,
     });
   } catch (error) {
-    console.error("Seller order update error:", error);
+    logger.error("Seller order update error:", error);
     return res.status(500).json({ success: false, message: "Some error occurred!" });
   }
 };

@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import Setting from "../../models/Setting.js";
 
 // Get all settings
@@ -9,7 +10,7 @@ export const getAllSettings = async (req, res) => {
       data: settings,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch settings",
@@ -42,7 +43,7 @@ export const updateSetting = async (req, res) => {
       data: updatedSetting,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to update setting",
@@ -68,7 +69,7 @@ export const addSetting = async (req, res) => {
       data: newSetting,
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to add setting",
@@ -95,7 +96,7 @@ export const deleteSetting = async (req, res) => {
       message: "Setting deleted successfully",
     });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({
       success: false,
       message: "Failed to delete setting",

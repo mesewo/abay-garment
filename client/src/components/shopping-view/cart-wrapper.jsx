@@ -1,20 +1,19 @@
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { Button } from "../ui/button";
 import { SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
 import UserCartItemsContent from "./cart-items-content";
+import { getEffectivePrice } from "@/lib/utils";
 
 function UserCartWrapper({ cartItems, setOpenCartSheet }) {
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
 
   const totalCartAmount =
     cartItems && cartItems.length > 0
       ? cartItems.reduce(
           (sum, currentItem) =>
-            sum +
-            (currentItem?.salePrice > 0
-              ? currentItem?.salePrice
-              : currentItem?.price) *
-              currentItem?.quantity,
+            sum + getEffectivePrice(currentItem) * currentItem?.quantity,
           0
         )
       : 0;
@@ -39,13 +38,13 @@ function UserCartWrapper({ cartItems, setOpenCartSheet }) {
       <div className="mt-8 space-y-4">
         <div className="flex justify-between">
           <span className="font-bold">Total</span>
-          <span className="font-bold">Br{totalCartAmount}</span>
+          <span className="font-bold">Br{totalCartAmount.toFixed(2)}</span>
         </div>
       </div>
       <Button
         disabled={hasStockProblem || !cartItems?.length}
         onClick={() => {
-          navigate("/shop/checkout");
+          navigate(user?.id ? "/shop/checkout" : "/auth/login");
           setOpenCartSheet(false);
         }}
         className="w-full mt-6"
