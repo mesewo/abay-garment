@@ -78,17 +78,13 @@ export const reserveOrderStock = async (orderLike) => {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ _id: id, stockReleased: true, paymentStatus: "paid" }).session(session);
       if (!order) return;
-      try {
-        for (const item of order.reservedStock || []) {
-          const updated = await StoreProduct.updateOne(
-            { _id: item.storeProductId, quantity: { $gte: item.quantity } },
-            { $inc: { quantity: -item.quantity } },
-            { session }
-          );
-          if (!updated.modifiedCount) throw new InsufficientStockError();
-        }
-      } catch (error) {
-        throw error;
+      for (const item of order.reservedStock || []) {
+        const updated = await StoreProduct.updateOne(
+          { _id: item.storeProductId, quantity: { $gte: item.quantity } },
+          { $inc: { quantity: -item.quantity } },
+          { session }
+        );
+        if (!updated.modifiedCount) throw new InsufficientStockError();
       }
       for (const item of order.reservedStock || []) {
         await Product.updateOne({ _id: item.productId }, { $inc: { soldCount: item.quantity } }, { session });
