@@ -58,9 +58,53 @@ const isCrossSiteClient = (req) => {
   }
 };
 
+const configuredSameSite = () => {
+  const value = process.env.COOKIE_SAMESITE?.trim().toLowerCase();
+  if (!value) return null;
+  if (!["none", "lax", "strict"].includes(value)) {
+    throw new Error("COOKIE_SAMESITE must be one of: none, lax, strict");
+  }
+  return value;
+};
+
 const cookiePolicy = (req) => {
   const crossSite = isCrossSiteClient(req);
-  return { secure: crossSite || usesSecureCookies(req), sameSite: crossSite ? "none" : "lax" };
+  const sameSite = configuredSameSite() || (crossSite ? "none" : "lax");
+  return { secure: sameSite === "none" || crossSite || usesSecureCookies(req), sameSite };
+};
+
+export const getConfiguredCookiePolicy = () => {
+  const clientUrl = firstUrl(process.env.CLIENT_URLS || process.env.CLIENT_URL);
+  const apiUrl = process.env.API_PUBLIC_URL?.trim();
+  if (!clientUrl || !apiUrl) {
+    throw new Error("CLIENT_URL or CLIENT_URLS and API_PUBLIC_URL are required in production");
+  }
+  const parsedClientUrl = new URL(clientUrl);
+  const parsedApiUrl = new URL(apiUrl);
+  const crossSite =
+    parsedClientUrl.protocol !== parsedApiUrl.protocol ||
+    registrableSite(parsedClientUrl.hostname) !== registrableSite(parsedApiUrl.hostname);
+  const sameSite = configuredSameSite() || (crossSite ? "none" : "lax");
+  return {
+    sameSite,
+    secure: sameSite === "none" || crossSite || process.env.NODE_ENV === "production",
+  };
+};
+
+export const validatePublicUrlConfiguration = () => {
+  const urls = [
+    ...(process.env.CLIENT_URL ? [["CLIENT_URL", process.env.CLIENT_URL]] : []),
+    ...(process.env.CLIENT_URLS ? process.env.CLIENT_URLS.split(",").map((value) => ["CLIENT_URLS", value]) : []),
+    ...(process.env.API_PUBLIC_URL ? [["API_PUBLIC_URL", process.env.API_PUBLIC_URL]] : []),
+  ].map(([key, value]) => [key, value.trim()]).filter(([, value]) => value);
+  for (const [key, value] of urls) {
+    try {
+      new URL(value);
+    } catch {
+      throw new Error(`${key} must contain valid URL values`);
+    }
+  }
+  configuredSameSite();
 };
 
 export const signAuthToken = (user) =>

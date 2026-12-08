@@ -1,12 +1,14 @@
 PROJECT: Abay Garment, MERN e-commerce + factory management.
-- client/: React 18, Vite 5, Redux Toolkit, Tailwind + shadcn/Radix, axios (baseURL + withCredentials set in src/main.jsx).
-- server/: Express 4, Mongoose 8, ESM ("type": "module"), Node >= 18.
+
+- client/: React 18, Vite, Redux Toolkit, Tailwind + shadcn/Radix, axios (baseURL + withCredentials set in src/main.jsx).
+- server/: Express 4, Mongoose 8, ESM ("type": "module"), Node >= 22.12.
 - Auth: httpOnly "token" cookie (JWT). server/middleware/auth.js exports requireAuth, requireRole(...roles), signAuthToken, authCookieOptions. requireAuth reloads the user from the DB on every request.
 - Roles: buyer, seller, store_keeper, factman, accountant, admin.
-- Payments: Chapa (server/routes/payment/*). Orders: server/controllers/shop/order-controller.js. Stock lives in StoreProduct.quantity; Product.totalStock is factory stock.
-- Routers are mounted with role guards in server/server.js.
+- Payments: Chapa (server/routes/payment/\*). Orders: server/controllers/shop/order-controller.js. Stock lives in StoreProduct.quantity; Product.totalStock is factory stock.
+- Routers are mounted in server/routes/index.js and the Express app is built in server/app.js.
 
 RULES
+
 1. Do only what the task asks. No drive-by refactors, renames, or reformatting.
 2. Never weaken or bypass requireAuth/requireRole. Never take userId/role/price/total from the request body.
 3. Keep existing JSON response shapes unless you update every client call site in the same change.

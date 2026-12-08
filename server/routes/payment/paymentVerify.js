@@ -170,7 +170,7 @@ export const verifyChapaPayment = async (reference) => {
       await BulkCart.deleteMany({ _id: { $in: cartIds }, userId: { $in: userIds } });
     }
   } catch (error) {
-    logger.error("Could not clear the cart after payment:", error.message);
+    logger.error("Could not clear the cart after payment:", error);
   }
 
   return {
@@ -228,7 +228,7 @@ router.post("/verify", validate({ body: z.object({ reference: z.string().min(1).
       refundOrderIds: result.refundOrderIds,
     });
   } catch (error) {
-    logger.error("Payment verification error:", error.response?.data || error.message);
+    logger.error("Payment verification error:", error);
     // Chapa answers 4xx when the payment does not exist or is not finished yet.
     if (error.response && error.response.status >= 400 && error.response.status < 500) {
       return res.status(400).json({ success: false, message: "This payment was not found or is not completed yet." });

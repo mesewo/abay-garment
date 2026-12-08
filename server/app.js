@@ -24,13 +24,15 @@ morgan.token("referrer", (req) => {
     return "-";
   }
 });
+morgan.token("request-id", (req) => req.id || "-");
 
 app.use((req, res, next) => {
-  res.setHeader("X-Request-Id", randomUUID());
+  req.id = randomUUID();
+  res.setHeader("X-Request-Id", req.id);
   next();
 });
 app.use(
-  morgan(process.env.NODE_ENV === "production" ? "combined" : "dev", {
+  morgan(":method :url :status :response-time ms request_id=:request-id", {
     stream: { write: (message) => logger.info(message.trim()) },
   })
 );

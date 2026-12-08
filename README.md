@@ -98,7 +98,7 @@ abay-garment/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.12+
 - MongoDB (local or Atlas)
 - Optional: Cloudinary, Chapa, Google OAuth, SMTP credentials
 
@@ -159,13 +159,15 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `PORT` | no | API port (Render provides it) |
-| `NODE_ENV` | no | `production` enables secure cookies and combined Morgan request logs; other environments use Morgan's `dev` format |
+| `NODE_VERSION` | Render only | Render runtime major version; blueprint sets `22` (local Node.js must be 22.12+) |
+| `NODE_ENV` | no | `production` enables secure cookies and production URL checks; HTTP logs include the request ID in every environment |
 | `MONGODB_URI` | **yes** | MongoDB connection string |
 | `JWT_SECRET` | **yes** | Signs session JWTs |
 | `JWT_EXPIRES_IN` | no | Token lifetime (default `7d`) |
-| `CLIENT_URL` | **yes** | Frontend origin, used for CORS, Chapa return URL, reset links |
-| `CLIENT_URLS` | no | Comma-separated extra allowed origins (preview deployments) |
-| `API_PUBLIC_URL` | **yes in production** | Public API origin, used for the Chapa callback URL and with `CLIENT_URL` to choose cookie policy |
+| `CLIENT_URL` | **yes in production** | Frontend origin, used for CORS, Chapa return URL, reset links, and cookie policy |
+| `CLIENT_URLS` | no | Comma-separated client origins; all values are URL-validated at production startup |
+| `COOKIE_SAMESITE` | no | Explicit cookie policy: `none`, `lax`, or `strict`; overrides automatic site detection. `none` also enables `Secure` |
+| `API_PUBLIC_URL` | **yes in production** | Public API origin, used for the Chapa callback URL and with the client URL to choose cookie policy |
 | `GOOGLE_CLIENT_ID` | no | Server-side Google token audience |
 | `CHAPA_SECRET_KEY` | no | Chapa payment API |
 | `CHAPA_WEBHOOK_SECRET` | no | Chapa webhook signature secret; falls back to `CHAPA_SECRET_KEY` when unset |
@@ -202,10 +204,12 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 
 For reliable sessions, use HTTPS and serve the client and API on the same site with custom
 domains (for example, `shop.example.com` and `api.example.com`), or proxy `/api` through the
-client's origin so browser requests stay same-site. Cross-site deployments use
+client's origin so browser requests stay same-site. By default, cross-site deployments use
 `SameSite=None; Secure`; same-site deployments use `SameSite=Lax` (production cookies are
-`Secure` and always `httpOnly`). Cross-site cookies may be blocked by browser privacy
-settings. Set `CLIENT_URL` and `API_PUBLIC_URL` to the exact public origins. All
+`Secure` and always `httpOnly`). Set `COOKIE_SAMESITE` to `none`, `lax`, or `strict` to
+override the detected value; `none` always enables `Secure`. Cross-site cookies may be blocked
+by browser privacy settings. Set `CLIENT_URL`/`CLIENT_URLS` and `API_PUBLIC_URL` to valid
+public URLs. Production startup validates those URLs and logs the resolved policy once. All
 state-changing `/api` requests also require the `X-Requested-With: XMLHttpRequest` header,
 which the client sets globally.
 
@@ -213,6 +217,7 @@ which the client sets globally.
 
 - `GET https://your-api.onrender.com/api/health` returns `{ "success": true }`.
 - Login sets an httpOnly `token` cookie (`SameSite=None; Secure` only for cross-site client/API deployments).
+- Production startup validates client/API URLs and logs the resolved `SameSite` and `Secure` cookie policy once. An explicit `COOKIE_SAMESITE` value overrides automatic detection.
 - Add the Vercel domain to the Google OAuth **Authorized JavaScript origins**.
 - Set `CLIENT_URL` to the storefront origin and configure the Chapa webhook URL as
   `https://your-api.onrender.com/api/payment/webhook`.

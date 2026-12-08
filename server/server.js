@@ -8,6 +8,7 @@ import StoreProduct from "./models/StoreProduct.js";
 import app from "./app.js";
 import { cancelExpiredChapaOrders } from "./helpers/order-stock.js";
 import { notifyAllLowOrOutOfStockProducts } from "./controllers/productRequest-controller.js";
+import { getConfiguredCookiePolicy, validatePublicUrlConfiguration } from "./middleware/auth.js";
 
 const PORT = process.env.PORT || 5000;
 let shutdownStarted = false;
@@ -15,9 +16,11 @@ let shutdownStarted = false;
 export const validateEnvironment = () => {
   if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not set");
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is not set");
-  if (process.env.NODE_ENV === "production" && (!process.env.CLIENT_URL || !process.env.API_PUBLIC_URL)) {
-    throw new Error("CLIENT_URL and API_PUBLIC_URL are required in production for correct cookie policy");
+  if (process.env.NODE_ENV === "production") {
+    validatePublicUrlConfiguration();
+    return getConfiguredCookiePolicy();
   }
+  return null;
 };
 
 const runStartupChecks = async () => {
@@ -39,12 +42,15 @@ const runStartupChecks = async () => {
   try {
     await cancelExpiredChapaOrders();
   } catch (error) {
-    logger.error("Expired order stock sweep error:", error.message);
+    logger.error("Expired order stock sweep error:", error);
   }
 };
 
 export const startServer = async () => {
-  validateEnvironment();
+  const cookiePolicy = validateEnvironment();
+  if (cookiePolicy) {
+    logger.info(`Production cookie policy: SameSite=${cookiePolicy.sameSite}; Secure=${cookiePolicy.secure}`);
+  }
   await mongoose.connect(process.env.MONGODB_URI);
   logger.info("MongoDB connected");
   await runStartupChecks();
@@ -53,7 +59,7 @@ export const startServer = async () => {
     try {
       await cancelExpiredChapaOrders();
     } catch (error) {
-      logger.error("Expired order stock sweep error:", error.message);
+      logger.error("Expired order stock sweep error:", error);
     }
   }, 5 * 60 * 1000);
   stockSweep.unref?.();
@@ -87,7 +93,7 @@ process.on("unhandledRejection", (reason) => {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   startServer().catch((error) => {
-    logger.error("Server startup failed:", error.message);
+    logger.error("Server startup failed:", error);
     process.exitCode = 1;
   });
 }

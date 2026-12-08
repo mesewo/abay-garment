@@ -4,6 +4,28 @@ This release focuses on correctness, security, and deployability. No new busines
 features were invented beyond completing the accountant role and making the bulk
 flow coherent.
 
+## Runtime and API hardening
+
+- Require Node.js 22.12 or newer for the server; CI and Render use Node 22.
+- Added explicit `COOKIE_SAMESITE=none|lax|strict` override while retaining automatic
+  same-site/cross-site detection. Production validates public client/API URLs and logs the
+  resolved cookie policy once at startup.
+- Added strict Zod validation for JSON quantity fields and pagination strings. Paginated
+  list responses use parsed page/limit values and cap page at 10,000.
+- Sellers only see active factory products. Seller assignment rejects sellers already
+  assigned to another store.
+- Added a manual refund queue backed by `Refund`; accountants record dashboard refunds in
+  the application.
+- Login lockout, OTP resend cooldown, and `tokenVersion` invalidation protect auth sessions;
+  cookie policy is configurable as described in the README.
+- State-changing requests require `X-Requested-With`; every request receives an
+  `X-Request-Id`, which is included in HTTP logs. The health endpoint returns 503 while
+  MongoDB is unavailable.
+- Client routes load lazily behind an ErrorBoundary, and centralized 401 handling clears
+  invalid sessions and informs the user.
+- Carts reserve against available store stock and keep separate rows for the same product
+  when it is sold by different stores.
+
 ## Security (P0)
 
 - Added shared `requireAuth` / `requireRole` middleware and applied role guards to

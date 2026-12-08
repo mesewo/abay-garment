@@ -9,17 +9,25 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
       - key: JWT_SECRET
         generateValue: true
+      - key: JWT_EXPIRES_IN
+        sync: false
       - key: MONGODB_URI
         sync: false
       - key: CLIENT_URL
         sync: false
       - key: CLIENT_URLS
         sync: false
+      - key: COOKIE_SAMESITE
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: CHAPA_SECRET_KEY
+        sync: false
+      - key: CHAPA_WEBHOOK_SECRET
         sync: false
       - key: API_PUBLIC_URL
         sync: false

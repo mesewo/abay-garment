@@ -13,7 +13,7 @@ const router = express.Router();
 router.post("/create", requireRole("buyer"), validate({ body: z.object({
   cartId: objectIdSchema.optional(),
   requestId: objectIdSchema.optional(),
-  cartItems: z.array(z.object({ productId: objectIdSchema, storeId: objectIdSchema, quantity: z.coerce.number().int().positive() }).passthrough()).min(1),
+  cartItems: z.array(z.object({ productId: objectIdSchema, storeId: objectIdSchema, quantity: z.number().int().positive() }).passthrough()).min(1),
   addressInfo: z.object({ address: z.string().min(1), city: z.string().min(1), pincode: z.string().min(1), phone: z.string().min(1) }).passthrough(),
   paymentMethod: z.enum(["cash", "chapa"]).optional(),
 }).passthrough() }), createOrder);

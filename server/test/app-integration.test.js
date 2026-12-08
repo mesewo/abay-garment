@@ -141,6 +141,7 @@ describe("app health and route guards", () => {
     const available = await request(app).get("/api/health");
     expect(available.status).toBe(200);
     expect(available.headers["x-request-id"]).not.toBe(unavailable.headers["x-request-id"]);
+    expect(available.headers["x-request-id"]).toBeTruthy();
   });
 
   const roleMounts = [
