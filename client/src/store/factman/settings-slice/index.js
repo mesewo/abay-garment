@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const updateFactmanUsername = createAsyncThunk(
+export const updateFactmanUsername = createAppAsyncThunk(
   "factmanSettings/updateUsername",
   async ({ newUsername }, { rejectWithValue }) => {
     try {
@@ -13,7 +14,7 @@ export const updateFactmanUsername = createAsyncThunk(
   }
 );
 
-export const updateFactmanPassword = createAsyncThunk(
+export const updateFactmanPassword = createAppAsyncThunk(
   "factmanSettings/updatePassword",
   async ({ currentPassword, newPassword }, { rejectWithValue }) => {
     try {
@@ -46,7 +47,7 @@ const factmanSettingsSlice = createSlice({
       })
       .addCase(updateFactmanUsername.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(updateFactmanPassword.pending, (state) => {
         state.loading = true;
@@ -57,7 +58,7 @@ const factmanSettingsSlice = createSlice({
       })
       .addCase(updateFactmanPassword.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

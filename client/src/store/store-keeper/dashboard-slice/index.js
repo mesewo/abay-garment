@@ -1,7 +1,8 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from '@reduxjs/toolkit';
 import axios from "axios";
 
-export const fetchStorekeeperDashboardStats = createAsyncThunk(
+export const fetchStorekeeperDashboardStats = createAppAsyncThunk(
   'storekeeperDashboard/fetchStats',
   async (_, { rejectWithValue }) => {
     try {
@@ -13,7 +14,7 @@ export const fetchStorekeeperDashboardStats = createAsyncThunk(
   }
 );
 
-export const fetchRecentProductRequests = createAsyncThunk(
+export const fetchRecentProductRequests = createAppAsyncThunk(
   'storekeeperDashboard/fetchRecentProductRequests',
   async (_, { rejectWithValue }) => {
     try {
@@ -47,7 +48,7 @@ const storekeeperDashboardSlice = createSlice({
       })
       .addCase(fetchStorekeeperDashboardStats.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(fetchRecentProductRequests.pending, (state) => {
         state.loading = true;
@@ -58,7 +59,7 @@ const storekeeperDashboardSlice = createSlice({
       })
       .addCase(fetchRecentProductRequests.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   }
 });

@@ -1,4 +1,5 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -9,7 +10,7 @@ const initialState = {
 };
 
 // Async thunk to fetch user activity report
-export const generateUserActivityReport = createAsyncThunk(
+export const generateUserActivityReport = createAppAsyncThunk(
   "factmanReports/generateUserActivityReport",
   async ({ days }, { rejectWithValue }) => {
     try {
@@ -22,7 +23,7 @@ export const generateUserActivityReport = createAsyncThunk(
 );
 
 // Async thunk to fetch sales trend report
-export const generateSalesTrendReport = createAsyncThunk(
+export const generateSalesTrendReport = createAppAsyncThunk(
   "factmanReports/generateSalesTrendReport",
   async ({ start, end, role, search }, { rejectWithValue }) => {
     try {
@@ -56,7 +57,7 @@ const reportsSlice = createSlice({
       })
       .addCase(generateUserActivityReport.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(generateSalesTrendReport.pending, (state) => {
         state.loading = true;
@@ -68,7 +69,7 @@ const reportsSlice = createSlice({
       })
       .addCase(generateSalesTrendReport.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

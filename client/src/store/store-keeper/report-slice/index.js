@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const fetchInventoryReport = createAsyncThunk(
+export const fetchInventoryReport = createAppAsyncThunk(
   "storeKeeperReports/fetchInventoryReport",
   async () => {
     const res = await axios.get("/api/storekeeper/reports/inventory");

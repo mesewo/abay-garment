@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -14,7 +15,7 @@ const initialState = {
 const getErrorMessage = (error) =>
   error.response?.data?.message || error.message;
 
-export const fetchAccountantTransactions = createAsyncThunk(
+export const fetchAccountantTransactions = createAppAsyncThunk(
   "accountant/fetchTransactions",
   async (_, { rejectWithValue }) => {
     try {
@@ -26,7 +27,7 @@ export const fetchAccountantTransactions = createAsyncThunk(
   }
 );
 
-export const fetchAccountantRequests = createAsyncThunk(
+export const fetchAccountantRequests = createAppAsyncThunk(
   "accountant/fetchRequests",
   async (_, { rejectWithValue }) => {
     try {
@@ -38,7 +39,7 @@ export const fetchAccountantRequests = createAsyncThunk(
   }
 );
 
-export const fetchAccountantStats = createAsyncThunk(
+export const fetchAccountantStats = createAppAsyncThunk(
   "accountant/fetchStats",
   async (_, { rejectWithValue }) => {
     try {
@@ -50,7 +51,7 @@ export const fetchAccountantStats = createAsyncThunk(
   }
 );
 
-export const fetchAccountantRefunds = createAsyncThunk(
+export const fetchAccountantRefunds = createAppAsyncThunk(
   "accountant/fetchRefunds",
   async ({ status = "due", page = 1 } = {}, { rejectWithValue }) => {
     try {
@@ -62,7 +63,7 @@ export const fetchAccountantRefunds = createAsyncThunk(
   }
 );
 
-export const completeAccountantRefund = createAsyncThunk(
+export const completeAccountantRefund = createAppAsyncThunk(
   "accountant/completeRefund",
   async ({ id, providerReference, note }, { rejectWithValue }) => {
     try {
@@ -90,7 +91,7 @@ const accountantSlice = createSlice({
       })
       .addCase(fetchAccountantTransactions.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Failed to load transactions";
+        state.error = action.payload?.message || action.error?.message || "Failed to load transactions";
       })
       .addCase(fetchAccountantRequests.pending, (state) => {
         state.loading = true;
@@ -102,7 +103,7 @@ const accountantSlice = createSlice({
       })
       .addCase(fetchAccountantRequests.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Failed to load requests";
+        state.error = action.payload?.message || action.error?.message || "Failed to load requests";
       })
       .addCase(fetchAccountantStats.pending, (state) => {
         state.error = null;
@@ -111,7 +112,7 @@ const accountantSlice = createSlice({
         state.stats = action.payload || {};
       })
       .addCase(fetchAccountantStats.rejected, (state, action) => {
-        state.error = action.payload || "Failed to load stats";
+        state.error = action.payload?.message || action.error?.message || "Failed to load stats";
       })
       .addCase(fetchAccountantRefunds.pending, (state) => {
         state.refundsLoading = true;
@@ -123,7 +124,7 @@ const accountantSlice = createSlice({
       })
       .addCase(fetchAccountantRefunds.rejected, (state, action) => {
         state.refundsLoading = false;
-        state.error = action.payload || "Failed to load refunds";
+        state.error = action.payload?.message || action.error?.message || "Failed to load refunds";
       })
       .addCase(completeAccountantRefund.fulfilled, (state, action) => {
         state.refunds = state.refunds.filter((refund) => refund._id !== action.payload?._id);

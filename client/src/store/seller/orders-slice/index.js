@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Fetch orders
-export const fetchSellerOrders = createAsyncThunk(
+export const fetchSellerOrders = createAppAsyncThunk(
   "sellerOrders/fetchSellerOrders",
   async (sellerId, thunkAPI) => {
     try {
@@ -15,7 +16,7 @@ export const fetchSellerOrders = createAsyncThunk(
 );
 
 // Update order status
-export const updateOrderStatus = createAsyncThunk(
+export const updateOrderStatus = createAppAsyncThunk(
   "sellerOrders/updateOrderStatus",
   async ({ orderId, status }, thunkAPI) => {
     try {
@@ -27,7 +28,7 @@ export const updateOrderStatus = createAsyncThunk(
   }
 );
 
-export const getOrderDetailsForSeller = createAsyncThunk(
+export const getOrderDetailsForSeller = createAppAsyncThunk(
   "sellerOrders/getOrderDetailsForSeller",
   async (orderId, thunkAPI) => {
     try {
@@ -60,7 +61,7 @@ export const sellerOrdersSlice = createSlice({
       })
       .addCase(fetchSellerOrders.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
 
       // Handle updateOrderStatus
@@ -78,7 +79,7 @@ export const sellerOrdersSlice = createSlice({
       })
       .addCase(updateOrderStatus.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

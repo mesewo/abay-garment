@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const fetchSellerDashboardStats = createAsyncThunk(
+export const fetchSellerDashboardStats = createAppAsyncThunk(
   "sellerDashboard/fetchStats",
   async (_, { rejectWithValue }) => {
     try {
@@ -54,7 +55,7 @@ const dashboardSlice = createSlice({
       })
       .addCase(fetchSellerDashboardStats.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Unexpected error";
+        state.error = action.payload?.message || action.error?.message || "Unexpected error";
       });
   },
 });

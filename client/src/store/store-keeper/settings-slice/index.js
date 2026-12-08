@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const updateStorekeeperUsername = createAsyncThunk(
+export const updateStorekeeperUsername = createAppAsyncThunk(
   "storekeeperSettings/updateUsername",
   async ({ newUsername }, { rejectWithValue }) => {
     try {
@@ -13,7 +14,7 @@ export const updateStorekeeperUsername = createAsyncThunk(
   }
 );
 
-export const updateStorekeeperPassword = createAsyncThunk(
+export const updateStorekeeperPassword = createAppAsyncThunk(
   "storekeeperSettings/updatePassword",
   async ({ currentPassword, newPassword }, { rejectWithValue }) => {
     try {
@@ -46,7 +47,7 @@ const storekeeperSettingsSlice = createSlice({
       })
       .addCase(updateStorekeeperUsername.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(updateStorekeeperPassword.pending, (state) => {
         state.loading = true;
@@ -57,7 +58,7 @@ const storekeeperSettingsSlice = createSlice({
       })
       .addCase(updateStorekeeperPassword.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

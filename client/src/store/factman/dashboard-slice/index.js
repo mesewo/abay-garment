@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Async thunk: Fetch Factman dashboard statistics and recent orders
-export const fetchFactmanDashboardStats = createAsyncThunk(
+export const fetchFactmanDashboardStats = createAppAsyncThunk(
   "factmanDashboard/fetchStats",
   async (_, { rejectWithValue }) => {
     try {
@@ -51,7 +52,7 @@ const dashboardSlice = createSlice({
       })
       .addCase(fetchFactmanDashboardStats.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Unexpected error";
+        state.error = action.payload?.message || action.error?.message || "Unexpected error";
       });
   },
 });

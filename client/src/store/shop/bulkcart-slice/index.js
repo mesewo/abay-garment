@@ -1,12 +1,14 @@
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
 import axios from "axios";
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   bulkCartItems: [],
   isLoading: false,
+  error: null,
 };
 
-export const addToBulkCart = createAsyncThunk(
+export const addToBulkCart = createAppAsyncThunk(
   "bulkCart/addToBulkCart",
   async ({ userId, productId, quantity }, thunkAPI) => {
     const response = await axios.post(
@@ -23,7 +25,7 @@ export const addToBulkCart = createAsyncThunk(
 
 
 
-export const fetchBulkCartItems = createAsyncThunk(
+export const fetchBulkCartItems = createAppAsyncThunk(
   "bulkCart/fetchBulkCartItems",
   async (userId) => {
     const response = await axios.get(
@@ -33,7 +35,7 @@ export const fetchBulkCartItems = createAsyncThunk(
   }
 );
 
-export const deleteBulkCartItem = createAsyncThunk(
+export const deleteBulkCartItem = createAppAsyncThunk(
   "bulkCart/deleteBulkCartItem",
   async ({ userId, productId }) => {
     const response = await axios.delete(
@@ -43,7 +45,7 @@ export const deleteBulkCartItem = createAsyncThunk(
   }
 );
 
-export const updateBulkCartQuantity = createAsyncThunk(
+export const updateBulkCartQuantity = createAppAsyncThunk(
   "bulkCart/updateBulkCartQuantity",
   async ({ userId, productId, quantity }) => {
     const response = await axios.put(
@@ -75,9 +77,9 @@ const bulkCartSlice = createSlice({
         state.isLoading = false;
         state.bulkCartItems = action.payload.data.items || [];
       })
-      .addCase(addToBulkCart.rejected, (state) => {
+      .addCase(addToBulkCart.rejected, (state, action) => {
         state.isLoading = false;
-        state.bulkCartItems = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(fetchBulkCartItems.pending, (state) => {
         state.isLoading = true;
@@ -86,9 +88,10 @@ const bulkCartSlice = createSlice({
         state.isLoading = false;
         state.bulkCartItems = action.payload.data.items || [];
       })
-      .addCase(fetchBulkCartItems.rejected, (state) => {
+      .addCase(fetchBulkCartItems.rejected, (state, action) => {
         state.isLoading = false;
-        state.bulkCartItems = [];
+        state.error = action.payload?.message || action.error?.message || null;
+        if (action.payload?.status === 404) state.bulkCartItems = [];
       })
       .addCase(updateBulkCartQuantity.pending, (state) => {
         state.isLoading = true;
@@ -97,9 +100,9 @@ const bulkCartSlice = createSlice({
         state.isLoading = false;
         state.bulkCartItems = action.payload.data.items || [];
       })
-      .addCase(updateBulkCartQuantity.rejected, (state) => {
+      .addCase(updateBulkCartQuantity.rejected, (state, action) => {
         state.isLoading = false;
-        state.bulkCartItems = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(deleteBulkCartItem.pending, (state) => {
         state.isLoading = true;
@@ -108,9 +111,9 @@ const bulkCartSlice = createSlice({
         state.isLoading = false;
         state.bulkCartItems = action.payload.data.items || [];
       })
-      .addCase(deleteBulkCartItem.rejected, (state) => {
+      .addCase(deleteBulkCartItem.rejected, (state, action) => {
         state.isLoading = false;
-        state.bulkCartItems = [];
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

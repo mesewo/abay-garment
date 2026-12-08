@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -8,7 +9,7 @@ const initialState = {
   error: null,
 };
 
-export const fetchAllUsers = createAsyncThunk(
+export const fetchAllUsers = createAppAsyncThunk(
   "factmanUsers/fetchAll",
   async ({ page = 1, role = "all", search = "" } = {}) => {
     const response = await axios.get("/api/factman/users", { params: { page, limit: 20, role, search } });
@@ -16,7 +17,7 @@ export const fetchAllUsers = createAsyncThunk(
   }
 );
 
-export const blockUser = createAsyncThunk(
+export const blockUser = createAppAsyncThunk(
   "adminUsers/blockUser",
   async (userId) => {
     const response = await axios.put(`/api/factman/users/block/${userId}`);
@@ -24,14 +25,14 @@ export const blockUser = createAsyncThunk(
   }
 );
 
-export const unblockUser = createAsyncThunk(
+export const unblockUser = createAppAsyncThunk(
   "adminUsers/unblockUser",
   async (userId) => {
     const response = await axios.put(`/api/factman/users/unblock/${userId}`);
     return response.data.data;
   }
 );
-export const createUser = createAsyncThunk(
+export const createUser = createAppAsyncThunk(
   "adminUsers/create",
   async (newUserData, { rejectWithValue }) => {
     try {
@@ -43,7 +44,7 @@ export const createUser = createAsyncThunk(
   }
 );
 
-export const updateUser = createAsyncThunk(
+export const updateUser = createAppAsyncThunk(
   "adminUsers/updateUser",
   async ({ id, data }) => {
     const response = await axios.put(`/api/factman/users/${id}`, data);
@@ -51,7 +52,7 @@ export const updateUser = createAsyncThunk(
   }
 );
 
-export const deleteUser = createAsyncThunk(
+export const deleteUser = createAppAsyncThunk(
   "adminUsers/deleteUser",
   async (id, { rejectWithValue }) => {
     if (!id) {
@@ -82,7 +83,7 @@ const factmanUsersSlice = createSlice({
       })
       .addCase(fetchAllUsers.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message;
+        state.error = action.payload?.message || action.error.message;
       })
       .addCase(blockUser.fulfilled, (state, action) => {
         const user = state.users.find((u) => u._id === action.payload._id);
@@ -100,7 +101,7 @@ const factmanUsersSlice = createSlice({
         state.users.push(action.payload);
       })
       .addCase(createUser.rejected, (state, action) => {
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message;
       })
       .addCase(updateUser.fulfilled, (state, action) => {
         const updatedUser = action.payload;
@@ -110,14 +111,14 @@ const factmanUsersSlice = createSlice({
         }
       })
       .addCase(updateUser.rejected, (state, action) => {
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message;
       })
       .addCase(deleteUser.fulfilled, (state, action) => {
         const deletedUserId = action.payload._id;
         state.users = state.users.filter((user) => user._id !== deletedUserId);
       })
       .addCase(deleteUser.rejected, (state, action) => {
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message;
       });
   }
 });

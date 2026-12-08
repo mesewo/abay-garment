@@ -1,5 +1,6 @@
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
 import axios from "axios";
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 import { getEffectivePrice } from "@/lib/utils";
 
 const initialState = {
@@ -15,7 +16,7 @@ const toRejection = (error) => ({
   status: error?.response?.status || 0,
 });
 
-export const addToCart = createAsyncThunk(
+export const addToCart = createAppAsyncThunk(
   "cart/addToCart",
   async (
     { userId, productId, quantity, isBulk, storeId, sellerId },
@@ -37,7 +38,7 @@ export const addToCart = createAsyncThunk(
   }
 );
 
-export const fetchCartItems = createAsyncThunk(
+export const fetchCartItems = createAppAsyncThunk(
   "cart/fetchCartItems",
   async (userId, { rejectWithValue }) => {
     try {
@@ -49,7 +50,7 @@ export const fetchCartItems = createAsyncThunk(
   }
 );
 
-export const deleteCartItem = createAsyncThunk(
+export const deleteCartItem = createAppAsyncThunk(
   "cart/deleteCartItem",
   async ({ userId, productId, storeId }, { rejectWithValue }) => {
     try {
@@ -61,7 +62,7 @@ export const deleteCartItem = createAsyncThunk(
   }
 );
 
-export const updateCartQuantity = createAsyncThunk(
+export const updateCartQuantity = createAppAsyncThunk(
   "cart/updateCartQuantity",
   async ({ userId, productId, storeId, quantity }, { rejectWithValue }) => {
     try {

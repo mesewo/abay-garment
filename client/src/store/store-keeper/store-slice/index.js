@@ -1,32 +1,33 @@
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
 // src/features/store/storeSlice.js
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 // Async thunk to fetch stores
-export const fetchStores = createAsyncThunk('store/fetchStores', async ({ page = 1, search = "" } = {}) => {
+export const fetchStores = createAppAsyncThunk('store/fetchStores', async ({ page = 1, search = "" } = {}) => {
   const response = await axios.get('/api/storekeeper/stores', { params: { page, limit: 20, search } });
   return response.data;
 });
 
 // Async thunk to add a new store
-export const addStore = createAsyncThunk("store/addStore", async (storeData, thunkAPI) => {
+export const addStore = createAppAsyncThunk("store/addStore", async (storeData, thunkAPI) => {
   const res = await axios.post("/api/storekeeper/stores", storeData);
   return res.data.store;
 });
 
-export const updateStoreSellers = createAsyncThunk("store/updateSellers", async ({ storeId, assignedSellers }, thunkAPI) => {
+export const updateStoreSellers = createAppAsyncThunk("store/updateSellers", async ({ storeId, assignedSellers }, thunkAPI) => {
   const res = await axios.put(`/api/storekeeper/stores/${storeId}/sellers`, { assignedSellers });
   return res.data.store;
 });
 
 // Async thunk to update a store
-export const updateStore = createAsyncThunk('store/updateStore', async ({ id, updatedData }) => {
+export const updateStore = createAppAsyncThunk('store/updateStore', async ({ id, updatedData }) => {
   const response = await axios.put(`/api/storekeeper/stores/${id}`, updatedData);
   return response.data;
 });
 
 // Async thunk to delete a store
-export const deleteStore = createAsyncThunk('store/deleteStore', async (id) => {
+export const deleteStore = createAppAsyncThunk('store/deleteStore', async (id) => {
   await axios.delete(`/api/storekeeper/stores/${id}`);
   return id;
 });

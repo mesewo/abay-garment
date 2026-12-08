@@ -1,12 +1,14 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
   isLoading: false,
   featureImageList: [],
+  error: null,
 };
 
-export const getFeatureImages = createAsyncThunk(
+export const getFeatureImages = createAppAsyncThunk(
   "/order/getFeatureImages",
   async () => {
     const response = await axios.get(
@@ -17,7 +19,7 @@ export const getFeatureImages = createAsyncThunk(
   }
 );
 
-export const addFeatureImage = createAsyncThunk(
+export const addFeatureImage = createAppAsyncThunk(
   "/order/addFeatureImage",
   async (image) => {
     const response = await axios.post(
@@ -28,7 +30,7 @@ export const addFeatureImage = createAsyncThunk(
     return response.data;
   }
 );
-export const deleteFeatureImage = createAsyncThunk(
+export const deleteFeatureImage = createAppAsyncThunk(
   "/order/deleteFeatureImage",
   async (id) => {
     const response = await axios.delete(
@@ -51,9 +53,9 @@ const commonSlice = createSlice({
         state.isLoading = false;
         state.featureImageList = action.payload.data;
       })
-      .addCase(getFeatureImages.rejected, (state) => {
+      .addCase(getFeatureImages.rejected, (state, action) => {
         state.isLoading = false;
-        state.featureImageList = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(deleteFeatureImage.fulfilled, (state, action) => {
         state.featureImageList = state.featureImageList.filter(
@@ -63,8 +65,9 @@ const commonSlice = createSlice({
       .addCase(addFeatureImage.fulfilled, (state, action) => {
         state.featureImageList.push(action.payload.data);
       })
-      .addCase(addFeatureImage.rejected, (state) => {
+      .addCase(addFeatureImage.rejected, (state, action) => {
         state.isLoading = false;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

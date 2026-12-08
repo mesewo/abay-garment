@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -7,7 +8,7 @@ const initialState = {
   orderDetails: null,
 };
 
-export const getAllOrdersForAdmin = createAsyncThunk(
+export const getAllOrdersForAdmin = createAppAsyncThunk(
   "/order/getAllOrdersForAdmin",
   async (page = 1) => {
     const response = await axios.get(
@@ -18,7 +19,7 @@ export const getAllOrdersForAdmin = createAsyncThunk(
   }
 );
 
-export const getOrderDetailsForAdmin = createAsyncThunk(
+export const getOrderDetailsForAdmin = createAppAsyncThunk(
   "/order/getOrderDetailsForAdmin",
   async (id) => {
     const response = await axios.get(
@@ -29,7 +30,7 @@ export const getOrderDetailsForAdmin = createAsyncThunk(
   }
 );
 
-export const updateOrderStatus = createAsyncThunk(
+export const updateOrderStatus = createAppAsyncThunk(
   "/order/updateOrderStatus",
   async ({ id, orderStatus }) => {
     const response = await axios.put(
@@ -61,9 +62,9 @@ const adminOrderSlice = createSlice({
         state.orderList = action.payload.data;
         state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
-      .addCase(getAllOrdersForAdmin.rejected, (state) => {
+      .addCase(getAllOrdersForAdmin.rejected, (state, action) => {
         state.isLoading = false;
-        state.orderList = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(getOrderDetailsForAdmin.pending, (state) => {
         state.isLoading = true;
@@ -72,9 +73,9 @@ const adminOrderSlice = createSlice({
         state.isLoading = false;
         state.orderDetails = action.payload.data;
       })
-      .addCase(getOrderDetailsForAdmin.rejected, (state) => {
+      .addCase(getOrderDetailsForAdmin.rejected, (state, action) => {
         state.isLoading = false;
-        state.orderDetails = null;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

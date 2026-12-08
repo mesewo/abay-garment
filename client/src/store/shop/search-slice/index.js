@@ -1,13 +1,15 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
   isLoading: false,
   searchResults: [],
   pagination: { page: 1, limit: 20, total: 0 },
+  error: null,
 };
 
-export const getSearchResults = createAsyncThunk(
+export const getSearchResults = createAppAsyncThunk(
   "/order/getSearchResults",
   async ({ keyword, page = 1 }) => {
     const response = await axios.get(
@@ -37,9 +39,9 @@ const searchSlice = createSlice({
         state.searchResults = action.payload.data;
         state.pagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
-      .addCase(getSearchResults.rejected, (state) => {
+      .addCase(getSearchResults.rejected, (state, action) => {
         state.isLoading = false;
-        state.searchResults = [];
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const fetchAllStores = createAsyncThunk(
+export const fetchAllStores = createAppAsyncThunk(
   "stores/fetchAll",
   async () => {
     const res = await axios.get("/api/shop/stores");
@@ -9,7 +10,7 @@ export const fetchAllStores = createAsyncThunk(
   }
 );
 
-export const fetchStoreById = createAsyncThunk(
+export const fetchStoreById = createAppAsyncThunk(
   "store/fetchById",
   async (storeId) => {
     const res = await axios.get(`/api/shop/stores/${storeId}`);

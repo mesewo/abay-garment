@@ -14,7 +14,7 @@ export  const commonFeedbackSlice = createSlice({
       state.loading = action.payload;
     },
     setError(state, action) {
-      state.error = action.payload;
+      state.error = action.payload?.message || action.error?.message || null;
     },
   },
 });

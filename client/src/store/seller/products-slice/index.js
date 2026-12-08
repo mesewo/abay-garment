@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -9,7 +10,7 @@ const initialState = {
 };
 
 // Fetch products for the authenticated seller
-export const fetchSellerProducts = createAsyncThunk(
+export const fetchSellerProducts = createAppAsyncThunk(
   "sellerProducts/fetchAll",
   async () => {
     const response = await axios.get(`/api/seller/products`, { withCredentials: true }); // No need to pass sellerId here
@@ -17,7 +18,7 @@ export const fetchSellerProducts = createAsyncThunk(
   }
 );
 
-export const fetchUnsoldProducts = createAsyncThunk(
+export const fetchUnsoldProducts = createAppAsyncThunk(
   "sellerProducts/fetchUnsold",
   async () => {
     const response = await axios.get(`/api/seller/products/unsold`, { withCredentials: true });
@@ -25,7 +26,7 @@ export const fetchUnsoldProducts = createAsyncThunk(
   }
 );
 
-export const fetchApprovedSellerProducts = createAsyncThunk(
+export const fetchApprovedSellerProducts = createAppAsyncThunk(
   "sellerProducts/fetchApproved",
   async () => {
     const response = await axios.get(`/api/seller/products/approved`, { withCredentials: true });

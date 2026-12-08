@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -9,9 +10,10 @@ const initialState = {
   storeProducts: [],
   listPagination: { page: 1, limit: 20, total: 0 },
   storePagination: { page: 1, limit: 20, total: 0 },
+  error: null,
 };
 
-export const fetchAllFilteredProducts = createAsyncThunk(
+export const fetchAllFilteredProducts = createAppAsyncThunk(
   "/products/fetchAllProducts",
   async ({ filterParams, sortParams, page = 1 }) => {
     const query = new URLSearchParams({
@@ -29,7 +31,7 @@ export const fetchAllFilteredProducts = createAsyncThunk(
   }
 );
 
-export const fetchProductDetails = createAsyncThunk(
+export const fetchProductDetails = createAppAsyncThunk(
   "/products/fetchProductDetails",
   async (id) => {
     const result = await axios.get(
@@ -40,7 +42,7 @@ export const fetchProductDetails = createAsyncThunk(
   }
 );
 
-export const fetchPublicStoreProducts = createAsyncThunk(
+export const fetchPublicStoreProducts = createAppAsyncThunk(
   "/products/fetchPublicStoreProductsByStore",
   async (args) => {
     const { storeId, page = 1, category = "", keyword = "" } = typeof args === "string" ? { storeId: args } : args;
@@ -53,7 +55,7 @@ export const fetchPublicStoreProducts = createAsyncThunk(
 
 // This function fetches products from a public store by its ID
 
-export const fetchStoreProductStock = createAsyncThunk(
+export const fetchStoreProductStock = createAppAsyncThunk(
   "/products/fetchStoreProductStock",
   async ({ productId, storeId }) => {
     const result = await axios.get(
@@ -83,7 +85,7 @@ const shoppingProductSlice = createSlice({
       })
       .addCase(fetchAllFilteredProducts.rejected, (state, action) => {
         state.isLoading = false;
-        state.productList = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(fetchProductDetails.pending, (state, action) => {
         state.isLoading = true;
@@ -94,7 +96,7 @@ const shoppingProductSlice = createSlice({
       })
       .addCase(fetchProductDetails.rejected, (state, action) => {
         state.isLoading = false;
-        state.productDetails = null;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(fetchPublicStoreProducts.pending, (state) => {
         state.isLoading = true;
@@ -104,9 +106,9 @@ const shoppingProductSlice = createSlice({
         state.storeProducts = action.payload.data || [];
         state.storePagination = { page: action.payload.page, limit: action.payload.limit, total: action.payload.total };
       })
-      .addCase(fetchPublicStoreProducts.rejected, (state) => {
+      .addCase(fetchPublicStoreProducts.rejected, (state, action) => {
         state.isLoading = false;
-        state.storeProducts = [];
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

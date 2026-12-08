@@ -1,4 +1,5 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -8,7 +9,7 @@ const initialState = {
 };
 
 // Async thunk to fetch all features
-export const fetchFeatures = createAsyncThunk("features/fetchFeatures", async (_, { rejectWithValue }) => {
+export const fetchFeatures = createAppAsyncThunk("features/fetchFeatures", async (_, { rejectWithValue }) => {
   try {
     const response = await axios.get("/api/admin/features/get");
     return response.data.data;
@@ -18,7 +19,7 @@ export const fetchFeatures = createAsyncThunk("features/fetchFeatures", async (_
 });
 
 // Async thunk to delete a feature
-export const deleteFeature = createAsyncThunk("features/deleteFeature", async (id, { rejectWithValue }) => {
+export const deleteFeature = createAppAsyncThunk("features/deleteFeature", async (id, { rejectWithValue }) => {
   try {
     await axios.delete(`/api/admin/features/delete/${id}`);
     return id;
@@ -43,7 +44,7 @@ const featuresSlice = createSlice({
       })
       .addCase(fetchFeatures.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(deleteFeature.pending, (state) => {
         state.loading = true;
@@ -55,7 +56,7 @@ const featuresSlice = createSlice({
       })
       .addCase(deleteFeature.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

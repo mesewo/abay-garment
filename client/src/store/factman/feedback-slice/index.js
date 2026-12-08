@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Async thunk to fetch feedback
-export const fetchFeedbacks = createAsyncThunk(
+export const fetchFeedbacks = createAppAsyncThunk(
   "feedback/fetchFeedbacks",
   async (_, { rejectWithValue }) => {
     try {
@@ -19,7 +20,7 @@ export const fetchFeedbacks = createAsyncThunk(
 );
 
 // Async thunk to update feedback status (approve/reject)
-export const updateFeedbackStatus = createAsyncThunk(
+export const updateFeedbackStatus = createAppAsyncThunk(
   "feedback/updateFeedbackStatus",
   async ({ id, status }, { rejectWithValue }) => {
     try {
@@ -56,7 +57,7 @@ const feedbackSlice = createSlice({
       })
       .addCase(fetchFeedbacks.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(updateFeedbackStatus.fulfilled, (state, action) => {
         // Update the feedback in the list
