@@ -99,8 +99,14 @@ abay-garment/
 ### Prerequisites
 
 - Node.js 22.12+
-- MongoDB (local or Atlas)
+- MongoDB (Atlas or local MongoDB configured as a single-node replica set)
 - Optional: Cloudinary, Chapa, Google OAuth, SMTP credentials
+
+Stock reservation, release, and refund completion use MongoDB transactions. For local
+development, start `mongod` with `--replSet rs0`, then initialize the replica set once with
+`mongosh --eval 'rs.initiate()'`. The local connection string must include
+`?replicaSet=rs0`; the example in `server/.env.example` is configured accordingly. Atlas
+clusters support transactions without this local setup.
 
 ### 1. Server
 
@@ -115,7 +121,7 @@ npm run dev                 # http://localhost:5000
 Minimum required variables:
 
 ```env
-MONGODB_URI=mongodb://127.0.0.1:27017/abay-garment
+MONGODB_URI=mongodb://127.0.0.1:27017/abay-garment?replicaSet=rs0
 JWT_SECRET=replace-with-a-long-random-string
 CLIENT_URL=http://localhost:5173
 ```

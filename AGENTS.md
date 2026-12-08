@@ -5,6 +5,7 @@ PROJECT: Abay Garment, MERN e-commerce + factory management.
 - Auth: httpOnly "token" cookie (JWT). server/middleware/auth.js exports requireAuth, requireRole(...roles), signAuthToken, authCookieOptions. requireAuth reloads the user from the DB on every request.
 - Roles: buyer, seller, store_keeper, factman, accountant, admin.
 - Payments: Chapa (server/routes/payment/\*). Orders: server/controllers/shop/order-controller.js. Stock lives in StoreProduct.quantity; Product.totalStock is factory stock.
+- Local MongoDB must run as a single-node replica set (`mongod --replSet rs0`, then `rs.initiate()`) because stock and refund workflows use transactions; Atlas supports transactions.
 - Routers are mounted in server/routes/index.js and the Express app is built in server/app.js.
 
 RULES

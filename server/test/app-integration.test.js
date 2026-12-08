@@ -587,6 +587,55 @@ describe("orders, payments, and ownership", () => {
     expect(new Set(response.body.orders.map((order) => String(order.store))).size).toBe(2);
   });
 
+  it("charges a multi-store Chapa checkout once and queues a partial store refund", async () => {
+    const first = await createCatalogFixture({ salePrice: 23.45 });
+    const second = await createCatalogFixture({ salePrice: 17.3 });
+    const checkout = await authed(
+      request(app).post("/api/shop/order/create").set(csrf),
+      buyer
+    ).send(createOrderBody([
+      { productId: first.product._id, storeId: first.store._id },
+      { productId: second.product._id, storeId: second.store._id },
+    ], { paymentMethod: "chapa" }));
+    expect(checkout.status).toBe(201);
+    expect(checkout.body.orders).toHaveLength(2);
+
+    const [firstOrder, secondOrder] = checkout.body.orders;
+    expect(firstOrder.tx_ref).toBe(secondOrder.tx_ref);
+
+    const axios = (await import("axios")).default;
+    const initiateSpy = vi.spyOn(axios, "post").mockResolvedValue({ data: { checkout_url: "https://example.test/checkout" } });
+    try {
+      const initiate = await authed(
+        request(app).post("/api/payment/initiate").set(csrf),
+        buyer
+      ).send({ tx_ref: firstOrder.tx_ref });
+      expect(initiate.status).toBe(200);
+      expect(initiateSpy).toHaveBeenCalledWith(
+        "https://api.chapa.co/v1/transaction/initialize",
+        expect.objectContaining({ amount: "40.75", tx_ref: firstOrder.tx_ref }),
+        expect.any(Object)
+      );
+
+      await Order.updateOne(
+        { _id: firstOrder._id },
+        { $set: { paymentStatus: "paid", orderStatus: "cancelled", needsRefund: true, stockReleased: true } }
+      );
+      await Order.updateOne(
+        { _id: secondOrder._id },
+        { $set: { paymentStatus: "paid", orderStatus: "confirmed" } }
+      );
+      const { upsertRefundForOrder } = await import("../helpers/refunds.js");
+      await upsertRefundForOrder(firstOrder._id, "partial multi-store refund");
+      const refund = await Refund.findOne({ order: firstOrder._id });
+      expect(refund.amount).toBe(2345);
+      expect(refund.txRef).toBe(firstOrder.tx_ref);
+      expect(await Refund.countDocuments({})).toBe(1);
+    } finally {
+      initiateSpy.mockRestore();
+    }
+  });
+
   it("denies payment verification by a different buyer", async () => {
     const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 5, tx_ref: "owner-only", paymentMethod: "chapa", paymentStatus: "pending" });
     const other = await createUser("buyer");
