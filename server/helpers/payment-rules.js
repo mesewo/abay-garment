@@ -105,10 +105,10 @@ export const sumToCents = (values) =>
 
 export const fromCents = (cents) => Number((cents / 100).toFixed(2));
 
-/** Paid amount must cover the total (one cent of tolerance). */
+/** Paid amount must cover the total exactly in integer cents. */
 export const isAmountSufficient = (paidAmount, totalCents) => {
   const paidCents = toCents(paidAmount);
-  return Number.isFinite(paidCents) && Number.isFinite(totalCents) && paidCents >= totalCents - 1;
+  return Number.isFinite(paidCents) && Number.isFinite(totalCents) && paidCents >= totalCents;
 };
 
 /** Chapa answered with an error: should the webhook be retried? */

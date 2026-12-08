@@ -37,7 +37,7 @@ function getDashboardPath(role) {
 function CheckAuth({ isAuthenticated, user, allowedRoles, children }) {
   const location = useLocation();
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
-  const isAuthRoute = AUTH_ROUTES.has(pathname);
+  const isAuthRoute = AUTH_ROUTES.has(pathname) || pathname.startsWith("/auth/reset-password/");
   const isPublicShopBrowseRoute =
     PUBLIC_SHOP_ROUTES.has(pathname) || pathname.startsWith("/shop/store/");
 

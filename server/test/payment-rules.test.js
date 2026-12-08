@@ -135,11 +135,11 @@ test("sums in cents so floating point noise cannot appear", () => {
   assert.equal(fromCents(sumToCents([19.99, 5.01])), 25);
 });
 
-test("underpayment is rejected, exact and one cent short are tolerated", () => {
+test("payment amount must cover the exact integer-cent total", () => {
   const total = sumToCents([100]);
   assert.equal(isAmountSufficient("100.00", total), true);
   assert.equal(isAmountSufficient(100.01, total), true);
-  assert.equal(isAmountSufficient(99.99, total), true); // one cent tolerance
+  assert.equal(isAmountSufficient(99.99, total), false);
   assert.equal(isAmountSufficient(99.98, total), false);
   assert.equal(isAmountSufficient("abc", total), false);
   assert.equal(isAmountSufficient(undefined, total), false);

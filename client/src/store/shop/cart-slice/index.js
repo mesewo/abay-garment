@@ -51,9 +51,9 @@ export const fetchCartItems = createAsyncThunk(
 
 export const deleteCartItem = createAsyncThunk(
   "cart/deleteCartItem",
-  async ({ userId, productId }, { rejectWithValue }) => {
+  async ({ userId, productId, storeId }, { rejectWithValue }) => {
     try {
-      const response = await axios.delete(`/api/shop/cart/${userId}/${productId}`);
+      const response = await axios.delete(`/api/shop/cart/${userId}/${productId}/${storeId}`);
       return response.data;
     } catch (error) {
       return rejectWithValue(toRejection(error));
@@ -63,11 +63,12 @@ export const deleteCartItem = createAsyncThunk(
 
 export const updateCartQuantity = createAsyncThunk(
   "cart/updateCartQuantity",
-  async ({ userId, productId, quantity }, { rejectWithValue }) => {
+  async ({ userId, productId, storeId, quantity }, { rejectWithValue }) => {
     try {
       const response = await axios.put(`/api/shop/cart/update-cart`, {
         userId,
         productId,
+        storeId,
         quantity,
       });
       return response.data;

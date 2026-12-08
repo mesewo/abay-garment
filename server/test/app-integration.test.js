@@ -180,6 +180,17 @@ describe("app health and route guards", () => {
   });
 
   it.each([
+    ["cart", "get", "/api/shop/cart/get/507f1f77bcf86cd799439011"],
+    ["bulk cart", "get", "/api/shop/bulk-cart/get/507f1f77bcf86cd799439011"],
+    ["address", "get", "/api/shop/address/get/507f1f77bcf86cd799439011"],
+    ["my orders", "get", "/api/shop/order/user/507f1f77bcf86cd799439011"],
+    ["order creation", "post", "/api/shop/order/create"],
+  ])("buyer-only %s route denies other authenticated roles", async (_name, method, path) => {
+    const seller = await createUser("seller");
+    expect((await authed(request(app)[method](path).set(csrf), seller)).status).toBe(403);
+  });
+
+  it.each([
     ["cart", "/api/shop/cart/get/507f1f77bcf86cd799439011"],
     ["bulk cart", "/api/shop/bulk-cart/__guard_probe"],
     ["address", "/api/shop/address/get/507f1f77bcf86cd799439011"],
@@ -272,7 +283,15 @@ describe("registration and authentication", () => {
       .set(csrf)
       .send({ email });
 
-    expect(response.status).toBe(429);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true, message: "If this email can be registered, we sent a code." });
+    expect(mocks.sendOtpEmail).not.toHaveBeenCalled();
+  });
+
+  it("returns the same response for resend OTP when no pending registration exists", async () => {
+    const response = await request(app).post("/api/auth/resend-otp").set(csrf).send({ email: "absent-otp@example.com" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true, message: "If this email can be registered, we sent a code." });
     expect(mocks.sendOtpEmail).not.toHaveBeenCalled();
   });
 
@@ -357,6 +376,51 @@ describe("orders, payments, and ownership", () => {
     expect((await StoreProduct.findById(mapping._id)).quantity).toBe(7);
   });
 
+  it("keeps the same product as separate cart rows for two stores", async () => {
+    const seller = await createUser("seller");
+    const sellerTwo = await createUser("seller");
+    const store = await Store.create({ name: "Cart Store One", createdBy: seller._id, assignedSellers: [seller._id] });
+    const storeTwo = await Store.create({ name: "Cart Store Two", createdBy: sellerTwo._id, assignedSellers: [sellerTwo._id] });
+    const product = await Product.create({ title: "Shared Garment", description: "Shared", image: "https://example.test/shared.png", category: "men", price: 30, totalStock: 20, seller: seller._id });
+    await StoreProduct.create([{ product: product._id, store: store._id, seller: seller._id, quantity: 5 }, { product: product._id, store: storeTwo._id, seller: sellerTwo._id, quantity: 9 }]);
+
+    for (const storeId of [store._id, storeTwo._id]) {
+      const added = await authed(request(app).post("/api/shop/cart/add").set(csrf), buyer).send({ productId: String(product._id), storeId: String(storeId), quantity: 2 });
+      expect(added.status).toBe(200);
+    }
+    const fetched = await authed(request(app).get(`/api/shop/cart/get/${buyer._id}`), buyer);
+    expect(fetched.body.data.items).toHaveLength(2);
+    expect(fetched.body.data.items.map((item) => item.availableStock).sort()).toEqual([5, 9]);
+
+    const update = await authed(request(app).put("/api/shop/cart/update-cart").set(csrf), buyer).send({ productId: String(product._id), storeId: String(store._id), quantity: 3 });
+    expect(update.status).toBe(200);
+    expect(update.body.data.items.find((item) => String(item.storeId) === String(store._id)).quantity).toBe(3);
+    expect(update.body.data.items.find((item) => String(item.storeId) === String(storeTwo._id)).quantity).toBe(2);
+  });
+
+  it("allows only one parallel password reset to consume a token", async () => {
+    const token = "parallel-reset-token";
+    const hashedToken = (await import("node:crypto")).createHash("sha256").update(token).digest("hex");
+    const user = await createUser("buyer", { resetPasswordToken: hashedToken, resetPasswordExpire: new Date(Date.now() + 60_000) });
+    const perform = (password) => request(app).post("/api/auth/reset-password").set(csrf).send({ token, password });
+    const [first, second] = await Promise.all([perform("FirstSecurePass123!"), perform("SecondSecurePass123!")]);
+    expect([first.status, second.status].sort()).toEqual([200, 400]);
+    const updated = await User.findById(user._id);
+    expect(updated.resetPasswordToken).toBeUndefined();
+    expect(updated.tokenVersion).toBe(1);
+    expect(await bcrypt.compare("FirstSecurePass123!", updated.password) || await bcrypt.compare("SecondSecurePass123!", updated.password)).toBe(true);
+  });
+
+  it("rejects assigning a seller to a second store", async () => {
+    const storeKeeper = await createUser("store_keeper");
+    const seller = await createUser("seller");
+    const existingStore = await Store.create({ name: "Existing", createdBy: storeKeeper._id, assignedSellers: [seller._id] });
+    await User.updateOne({ _id: seller._id }, { store: existingStore._id });
+    const response = await authed(request(app).post("/api/storekeeper/stores/").set(csrf), storeKeeper).send({ name: "Other", assignedSellers: [String(seller._id)] });
+    expect(response.status).toBe(400);
+    expect(response.body.message).toMatch(/already assigned to a different store/i);
+  });
+
   it("rejects checkout above store stock without reserving or creating an order", async () => {
     const { store, product, mapping } = await createCatalogFixture({ stock: 1 });
     const response = await authed(
@@ -395,6 +459,30 @@ describe("orders, payments, and ownership", () => {
     ).send({ orderId: String(order._id) });
     expect(accepted.status).toBe(200);
     expect((await Order.findById(order._id)).isQRVerified).toBe(true);
+  });
+
+  it("hides QR order lookup from other sellers and returns only the minimal order data", async () => {
+    const assignedSeller = await createUser("seller");
+    const otherSeller = await createUser("seller");
+    const order = await Order.create({
+      userId: buyer._id,
+      seller: assignedSeller._id,
+      orderItems: [{ title: "QR Garment", quantity: 2, productId: new mongoose.Types.ObjectId(), price: 10 }],
+      totalAmount: 20,
+      paymentMethod: "chapa",
+      paymentStatus: "paid",
+      orderStatus: "confirmed",
+      paymentId: "qr-ref-hidden",
+      isQRVerified: false,
+    });
+    const hidden = await authed(request(app).get("/api/payment/verify-qr").query({ ref: "qr-ref-hidden" }), otherSeller);
+    expect(hidden.status).toBe(404);
+
+    const visible = await authed(request(app).get("/api/payment/verify-qr").query({ ref: "qr-ref-hidden" }), assignedSeller);
+    expect(visible.status).toBe(200);
+    expect(Object.keys(visible.body).sort()).toEqual(["cancelled", "isQRVerified", "items", "orderId", "paid"].sort());
+    expect(visible.body.items).toEqual([{ title: "QR Garment", quantity: 2 }]);
+    expect(visible.body.orderId).toBe(String(order._id));
   });
 
   it("uses salePrice and ignores client price and userId", async () => {

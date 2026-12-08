@@ -1,5 +1,6 @@
 import logger from "../../utils/logger.js";
 import Feedback from "../../models/Feedback.js";
+import { recalculateAverageReview } from "../../helpers/recalculate-average-review.js";
 
 // Get details of a specific feedback
 export const getFeedbackDetails = async (req, res) => {
@@ -60,7 +61,7 @@ export const updateFeedbackStatus = async (req, res) => {
     const feedback = await Feedback.findByIdAndUpdate(
       id,
       { status },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!feedback) {
@@ -70,23 +71,7 @@ export const updateFeedbackStatus = async (req, res) => {
       });
     }
 
-    // Recalculate average rating for the product if status is changed to approved or rejected
-    if (feedback.product) {
-      const FeedbackModel = feedback.constructor;
-      const approvedFeedbacks = await FeedbackModel.find({
-        product: feedback.product,
-        status: "approved",
-      });
-      const total = approvedFeedbacks.length;
-      const averageReview =
-        total > 0
-          ? approvedFeedbacks.reduce((sum, f) => sum + f.rating, 0) / total
-          : 0;
-
-      // Update the product's averageReview
-      const Product = (await import("../../models/Product.js")).default;
-      await Product.findByIdAndUpdate(feedback.product, { averageReview });
-    }
+    if (feedback.product) await recalculateAverageReview(feedback.product);
 
     res.status(200).json({
       success: true,

@@ -32,6 +32,7 @@ function UserCartItemsContent({ cartItem }) {
       updateCartQuantity({
         userId: user?.id,
         productId: getCartItem?.productId,
+        storeId: getCartItem?.storeId,
         quantity:
           typeOfAction === "plus"
             ? getCartItem?.quantity + 1
@@ -51,7 +52,7 @@ function UserCartItemsContent({ cartItem }) {
 
   function handleCartItemDelete(getCartItem) {
     dispatch(
-      deleteCartItem({ userId: user?.id, productId: getCartItem?.productId })
+      deleteCartItem({ userId: user?.id, productId: getCartItem?.productId, storeId: getCartItem?.storeId })
     ).then((data) => {
       if (data?.payload?.success) {
         toast({

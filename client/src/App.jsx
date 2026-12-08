@@ -22,6 +22,7 @@ import { checkAuth } from "./store/auth-slice";
 const AuthLogin = lazy(() => import("./pages/auth/login"));
 const AuthRegister = lazy(() => import("./pages/auth/register"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/forgot-password"));
+const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPassword"));
 
 // Admin pages
 const AdminDashboard = lazy(() => import("./pages/admin-view/dashboard"));
@@ -148,6 +149,7 @@ function App() {
           <Route path="login" element={<AuthLogin />} />
           <Route path="register" element={<AuthRegister />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password/:token" element={<ResetPasswordPage />} />
         </Route>
 
         {/* Admin Routes */}

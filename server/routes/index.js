@@ -72,9 +72,9 @@ export const mountApiRoutes = (app, { authLimiter, paymentLimiter }) => {
   app.use("/api/common/feature", commonFeatureRouter);
 
   // Authenticated shoppers
-  app.use("/api/shop/cart", requireAuth, shopCartRouter);
-  app.use("/api/shop/bulk-cart", requireAuth, bulkCartRoutes);
-  app.use("/api/shop/address", requireAuth, shopAddressRouter);
+  app.use("/api/shop/cart", requireAuth, requireRole("buyer"), shopCartRouter);
+  app.use("/api/shop/bulk-cart", requireAuth, requireRole("buyer"), bulkCartRoutes);
+  app.use("/api/shop/address", requireAuth, requireRole("buyer"), shopAddressRouter);
   app.use("/api/shop/order", requireAuth, shopOrderRouter);
   app.use("/api/shop/users", requireAuth, shopUserRouter);
 

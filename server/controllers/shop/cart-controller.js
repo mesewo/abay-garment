@@ -122,7 +122,7 @@ export const addToCart = async (req, res) => {
     }
 
     const index = cart.items.findIndex(
-      (item) => item.productId.toString() === String(productId)
+      (item) => item.productId.toString() === String(productId) && String(item.storeId) === String(storeId)
     );
 
     const nextQuantity =
@@ -185,10 +185,10 @@ export const fetchCartItems = async (req, res) => {
 export const updateCartItemQty = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { productId, quantity } = req.body;
+    const { productId, storeId, quantity } = req.body;
     const qty = Number(quantity);
 
-    if (!productId || !Number.isInteger(qty) || qty <= 0) {
+    if (!productId || !storeId || !Number.isInteger(qty) || qty <= 0) {
       return res.status(400).json({
         success: false,
         message: "Invalid data provided!",
@@ -201,7 +201,7 @@ export const updateCartItemQty = async (req, res) => {
     }
 
     const index = cart.items.findIndex(
-      (item) => item.productId.toString() === String(productId)
+      (item) => item.productId.toString() === String(productId) && String(item.storeId) === String(storeId)
     );
 
     if (index === -1) {
@@ -213,7 +213,7 @@ export const updateCartItemQty = async (req, res) => {
 
     const storeProduct = await StoreProduct.findOne({
       product: productId,
-      store: cart.items[index].storeId,
+      store: storeId,
     });
 
     if (!storeProduct || qty > storeProduct.quantity) {
@@ -241,7 +241,7 @@ export const updateCartItemQty = async (req, res) => {
 export const deleteCartItem = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { productId } = req.params;
+    const { productId, storeId } = req.params;
 
     if (!productId) {
       return res.status(400).json({
@@ -260,7 +260,7 @@ export const deleteCartItem = async (req, res) => {
     }
 
     cart.items = cart.items.filter(
-      (item) => item.productId && item.productId._id.toString() !== productId
+      (item) => item.productId && !(item.productId._id.toString() === productId && String(item.storeId) === String(storeId))
     );
 
     await cart.save();

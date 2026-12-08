@@ -5,7 +5,7 @@ import Store from '../../models/Store.js';
 import User from '../../models/User.js';
 import { getPagination } from '../../middleware/validate.js';
 
-const resolveAssignedSellers = async (assignedSellers) => {
+const resolveAssignedSellers = async (assignedSellers, currentStoreId = null) => {
   if (
     !Array.isArray(assignedSellers) ||
     assignedSellers.some((id) => typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id))
@@ -21,6 +21,15 @@ const resolveAssignedSellers = async (assignedSellers) => {
 
   if (sellers.length !== uniqueIds.length) {
     return { error: 'Every assigned user must be an existing seller.' };
+  }
+
+  const alreadyAssigned = await User.find({
+    _id: { $in: uniqueIds },
+    role: "seller",
+    store: { $exists: true, ...(currentStoreId ? { $ne: currentStoreId } : {}) },
+  }).select("_id");
+  if (alreadyAssigned.length) {
+    return { error: "A seller is already assigned to a different store." };
   }
 
   return { sellerIds: sellers.map((seller) => seller._id) };
@@ -75,7 +84,7 @@ export const updateStoreSellers = async (req, res) => {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
-    const sellerResult = await resolveAssignedSellers(assignedSellers);
+    const sellerResult = await resolveAssignedSellers(assignedSellers, store._id);
     if (sellerResult.error) {
       return res.status(400).json({ success: false, message: sellerResult.error });
     }
