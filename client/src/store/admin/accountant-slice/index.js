@@ -5,6 +5,8 @@ const initialState = {
   transactions: [],
   requests: [],
   stats: {},
+  refunds: [],
+  refundsLoading: false,
   loading: false,
   error: null,
 };
@@ -42,6 +44,30 @@ export const fetchAccountantStats = createAsyncThunk(
     try {
       const { data } = await axios.get("/api/accountant/stats");
       return data.stats;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  }
+);
+
+export const fetchAccountantRefunds = createAsyncThunk(
+  "accountant/fetchRefunds",
+  async ({ status = "due", page = 1 } = {}, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.get("/api/accountant/refunds", { params: { status, page } });
+      return data;
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  }
+);
+
+export const completeAccountantRefund = createAsyncThunk(
+  "accountant/completeRefund",
+  async ({ id, providerReference, note }, { rejectWithValue }) => {
+    try {
+      const { data } = await axios.post(`/api/accountant/refunds/${id}/complete`, { providerReference, note });
+      return data.data;
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
     }
@@ -86,6 +112,21 @@ const accountantSlice = createSlice({
       })
       .addCase(fetchAccountantStats.rejected, (state, action) => {
         state.error = action.payload || "Failed to load stats";
+      })
+      .addCase(fetchAccountantRefunds.pending, (state) => {
+        state.refundsLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchAccountantRefunds.fulfilled, (state, action) => {
+        state.refundsLoading = false;
+        state.refunds = action.payload?.data || [];
+      })
+      .addCase(fetchAccountantRefunds.rejected, (state, action) => {
+        state.refundsLoading = false;
+        state.error = action.payload || "Failed to load refunds";
+      })
+      .addCase(completeAccountantRefund.fulfilled, (state, action) => {
+        state.refunds = state.refunds.filter((refund) => refund._id !== action.payload?._id);
       });
   },
 });

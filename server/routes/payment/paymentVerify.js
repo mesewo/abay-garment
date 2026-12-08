@@ -9,7 +9,8 @@ import BulkCart from "../../models/BulkCart.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { validate, objectIdSchema } from "../../middleware/validate.js";
 import { z } from "zod";
-import { releaseOrderStock, reserveOrderStock } from "../../helpers/order-stock.js";
+import { markOrderNeedsRefund, reserveOrderStock } from "../../helpers/order-stock.js";
+import { upsertRefundForOrder } from "../../helpers/refunds.js";
 import {
   fromCents,
   isAmountSufficient,
@@ -71,6 +72,7 @@ const settlePaidOrder = async (order, reference, now) => {
         { $set: { orderStatus: "confirmed", orderUpdateDate: now } }
       );
     }
+    if (current?.needsRefund) await upsertRefundForOrder(order._id, "paid payment could not be fulfilled");
     return current?.needsRefund ? "refund" : "confirmed";
   }
 
@@ -100,17 +102,15 @@ const settlePaidOrder = async (order, reference, now) => {
       );
       return "confirmed";
     }
-    await Order.updateOne(
-      { _id: order._id },
-      {
-        $set: {
-          orderStatus: "cancelled",
-          cancelReason: "out_of_stock",
-          needsRefund: true,
-          orderUpdateDate: now,
-        },
-      }
-    );
+    const current = await Order.findById(order._id);
+    if (current?.paymentStatus === "paid" && current.orderStatus === "confirmed" && !current.stockReleased) {
+      return "confirmed";
+    }
+    await markOrderNeedsRefund(order._id, {
+      status: "cancelled",
+      cancelReason: "out_of_stock",
+      reason: "paid payment could not be fulfilled because stock was unavailable",
+    });
     logger.error(
       `Chapa payment ${reference} (order ${order._id}) is paid but stock could not be re-reserved. Refund required.`
     );
@@ -118,8 +118,9 @@ const settlePaidOrder = async (order, reference, now) => {
   }
 
   if (plan.action === "refund") {
-    await Order.updateOne({ _id: order._id }, { $set: { needsRefund: true } });
-    await releaseOrderStock(before, { includePaid: true });
+    await markOrderNeedsRefund(order._id, {
+      reason: before.cancelReason || `order ${before.orderStatus} after payment`,
+    });
     logger.error(
       `Chapa payment ${reference} (order ${order._id}) is paid but the order was ${before.orderStatus}. Refund required.`
     );

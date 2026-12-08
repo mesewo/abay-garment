@@ -2,9 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import request from "supertest";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 const mocks = vi.hoisted(() => ({
   sendMail: vi.fn(),
@@ -51,6 +52,7 @@ let Cart;
 let Address;
 let BulkCart;
 let ProductRequest;
+let Refund;
 let buyer;
 
 const createUser = async (role = "buyer", extra = {}) => User.create({
@@ -92,7 +94,7 @@ beforeAll(async () => {
   if (process.env.TEST_MONGODB_URI) {
     mongoUri = process.env.TEST_MONGODB_URI;
   } else {
-    mongo = await MongoMemoryServer.create();
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     mongoUri = mongo.getUri();
   }
   await mongoose.connect(mongoUri);
@@ -108,6 +110,7 @@ beforeAll(async () => {
   ({ default: Address } = await import("../models/Address.js"));
   ({ default: BulkCart } = await import("../models/BulkCart.js"));
   ({ default: ProductRequest } = await import("../models/ProductRequest.js"));
+  ({ default: Refund } = await import("../models/Refund.js"));
 }, 180_000);
 
 afterAll(async () => {
@@ -117,7 +120,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await Promise.all(
-    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest]
+    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest, Refund]
       .map((model) => model.deleteMany({}))
   );
   mocks.sendMail.mockReset().mockResolvedValue({ accepted: [] });
@@ -151,6 +154,8 @@ describe("app health and route guards", () => {
     ["admin settings", "get", "/api/admin/settings/"],
     ["admin features", "get", "/api/admin/features/get"],
     ["accountant", "get", "/api/accountant/transactions"],
+    ["accountant refunds", "get", "/api/accountant/refunds"],
+    ["accountant refund completion", "post", "/api/accountant/refunds/507f1f77bcf86cd799439011/complete"],
     ["factman products", "get", "/api/factman/products/get"],
     ["factman orders", "get", "/api/factman/orders/get"],
     ["factman users", "get", "/api/factman/users/"],
@@ -511,6 +516,57 @@ describe("orders, payments, and ownership", () => {
     expect((await StoreProduct.findById(mapping._id)).quantity).toBe(0);
   });
 
+  it("allows only one Chapa checkout to reserve the last unit", async () => {
+    const { store, product, mapping } = await createCatalogFixture({ stock: 1 });
+    const buyerTwo = await createUser("buyer");
+    const payload = createOrderBody([{ productId: product._id, storeId: store._id }], { paymentMethod: "chapa" });
+    const [first, second] = await Promise.all([
+      authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(payload),
+      authed(request(app).post("/api/shop/order/create").set(csrf), buyerTwo).send(payload),
+    ]);
+    expect([first.status, second.status].filter((status) => status === 201)).toHaveLength(1);
+    expect([first.status, second.status].filter((status) => status === 409)).toHaveLength(1);
+    expect((await StoreProduct.findById(mapping._id)).quantity).toBe(0);
+  });
+
+  it("rolls back a failed multi-item release and safely retries it", async () => {
+    const first = await createCatalogFixture({ stock: 3 });
+    const second = await createCatalogFixture({ stock: 4 });
+    await StoreProduct.updateOne({ _id: first.mapping._id }, { $inc: { quantity: -1 } });
+    await StoreProduct.updateOne({ _id: second.mapping._id }, { $inc: { quantity: -1 } });
+    await Product.updateOne({ _id: first.product._id }, { soldCount: 1 });
+    await Product.updateOne({ _id: second.product._id }, { soldCount: 1 });
+    const order = await Order.create({
+      userId: buyer._id, paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "cancelled", stockReleased: false,
+      reservedStock: [
+        { storeProductId: first.mapping._id, productId: first.product._id, quantity: 1 },
+        { storeProductId: second.mapping._id, productId: second.product._id, quantity: 1 },
+      ],
+    });
+    const { releaseOrderStock } = await import("../helpers/order-stock.js");
+    const originalUpdate = StoreProduct.updateOne.bind(StoreProduct);
+    let updates = 0;
+    const spy = vi.spyOn(StoreProduct, "updateOne").mockImplementation(async (...args) => {
+      updates += 1;
+      if (updates === 2) throw new Error("simulated second-item failure");
+      return originalUpdate(...args);
+    });
+    try {
+      await expect(releaseOrderStock(order)).rejects.toThrow("simulated second-item failure");
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await StoreProduct.findById(first.mapping._id)).quantity).toBe(2);
+    expect((await StoreProduct.findById(second.mapping._id)).quantity).toBe(3);
+    expect((await Order.findById(order._id)).stockReleased).toBe(false);
+
+    await releaseOrderStock(order);
+    await releaseOrderStock(order);
+    expect((await StoreProduct.findById(first.mapping._id)).quantity).toBe(3);
+    expect((await StoreProduct.findById(second.mapping._id)).quantity).toBe(4);
+    expect((await Order.findById(order._id)).stockReleased).toBe(true);
+  });
+
   it("creates one order per store for a multi-store cart", async () => {
     const sellerOne = await createUser("seller");
     const sellerTwo = await createUser("seller");
@@ -569,6 +625,50 @@ describe("orders, payments, and ownership", () => {
   it("rejects a Chapa webhook with a bad signature", async () => {
     const response = await request(app).post("/api/payment/webhook").set("Content-Type", "application/json").set("x-chapa-signature", "bad-signature").send(JSON.stringify({ tx_ref: "bad" }));
     expect(response.status).toBe(401);
+  });
+
+  it("acknowledges a signed webhook with an underpaid amount without settling it", async () => {
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 10, tx_ref: "signed-underpaid", paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "pending" });
+    const axios = (await import("axios")).default;
+    const spy = vi.spyOn(axios, "get").mockResolvedValue({ data: { status: "success", data: { status: "success", amount: 9.99, currency: "ETB" } } });
+    const rawBody = JSON.stringify({ tx_ref: order.tx_ref });
+    const signature = crypto.createHmac("sha256", process.env.CHAPA_WEBHOOK_SECRET).update(rawBody).digest("hex");
+    try {
+      const response = await request(app).post("/api/payment/webhook").set("Content-Type", "application/json").set("x-chapa-signature", signature).send(rawBody);
+      expect(response.status).toBe(200);
+      expect((await Order.findById(order._id)).paymentStatus).toBe("pending");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("queues refunds idempotently and completes one only once", async () => {
+    const accountant = await createUser("accountant");
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 23.45, tx_ref: "manual-refund", paymentMethod: "chapa", paymentStatus: "paid", orderStatus: "cancelled", needsRefund: true, stockReleased: true, cancelReason: "cancelled after payment" });
+    const { upsertRefundForOrder } = await import("../helpers/refunds.js");
+    await upsertRefundForOrder(order, order.cancelReason);
+    await upsertRefundForOrder(order, order.cancelReason);
+    expect(await Refund.countDocuments({ order: order._id })).toBe(1);
+
+    const due = await authed(request(app).get("/api/accountant/refunds?status=due&page=1&limit=5"), accountant);
+    expect(due.status).toBe(200);
+    expect(due.body.total).toBe(1);
+    expect(due.body.data[0].amount).toBe(2345);
+    expect(due.body.data[0].txRef).toBe("manual-refund");
+    const stats = await authed(request(app).get("/api/accountant/stats"), accountant);
+    expect(stats.body.stats.refundsDue).toBe(1);
+    expect(stats.body.stats.totalRevenue).toBe(0);
+
+    const complete = () => authed(request(app).post(`/api/accountant/refunds/${due.body.data[0]._id}/complete`).set(csrf), accountant).send({ providerReference: "CHAPA-REFUND-001", note: "Refund submitted in dashboard" });
+    expect((await complete()).status).toBe(200);
+    expect((await complete()).status).toBe(409);
+    const refund = await Refund.findOne({ order: order._id });
+    const updatedOrder = await Order.findById(order._id);
+    expect(refund.status).toBe("refunded");
+    expect(refund.providerReference).toBe("CHAPA-REFUND-001");
+    expect(String(refund.refundedBy)).toBe(String(accountant._id));
+    expect(updatedOrder.needsRefund).toBe(false);
+    expect(updatedOrder.paymentStatus).toBe("refunded");
   });
 
   it("does not let a user read another user's order", async () => {

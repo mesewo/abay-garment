@@ -57,6 +57,7 @@ const StorekeeperSettings = lazy(() => import("./pages/store-keeper-view/setting
 const AccountantDashboard = lazy(() => import("./pages/accountant-view/dashboard"));
 const AccountantTransactions = lazy(() => import("./pages/accountant-view/transactions"));
 const AccountantRequests = lazy(() => import("./pages/accountant-view/requests"));
+const AccountantRefunds = lazy(() => import("./pages/accountant-view/refunds"));
 const AccountantReports = lazy(() => import("./pages/accountant-view/reports"));
 
 // Shopping pages
@@ -269,6 +270,7 @@ function App() {
           <Route path="dashboard" element={<AccountantDashboard />} />
           <Route path="transactions" element={<AccountantTransactions />} />
           <Route path="requests" element={<AccountantRequests />} />
+          <Route path="refunds" element={<AccountantRefunds />} />
           <Route path="reports" element={<AccountantReports />} />
         </Route>
 

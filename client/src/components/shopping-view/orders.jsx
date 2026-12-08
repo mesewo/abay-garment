@@ -100,6 +100,7 @@ function ShoppingOrders() {
                         >
                           {orderItem?.orderStatus}
                         </Badge>
+                        {orderItem?.needsRefund && <p className="mt-1 text-xs text-amber-700">Refund being processed by the shop</p>}
                       </TableCell>
                       <TableCell>
                         <Badge
