@@ -48,8 +48,17 @@ function ShoppingOrders() {
   }
 
   useEffect(() => {
-    if (user?.id) dispatch(getAllOrdersByUserId(user.id));
-  }, [dispatch, user?.id]);
+    if (user?.id) {
+      dispatch(getAllOrdersByUserId(user.id)).then((result) => {
+        if (result.meta.requestStatus === "rejected") {
+          toast({
+            title: result.payload?.message || "Could not load your orders",
+            variant: "destructive",
+          });
+        }
+      });
+    }
+  }, [dispatch, toast, user?.id]);
 
   useEffect(() => {
     if (orderDetails !== null) setOpenDetailsDialog(true);
@@ -100,6 +109,7 @@ function ShoppingOrders() {
                         >
                           {orderItem?.orderStatus}
                         </Badge>
+                        {orderItem?.needsRefund && <p className="mt-1 text-xs text-amber-700">Refund being processed by the shop</p>}
                       </TableCell>
                       <TableCell>
                         <Badge

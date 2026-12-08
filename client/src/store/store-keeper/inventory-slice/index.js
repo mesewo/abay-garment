@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -9,7 +10,7 @@ const initialState = {
   pagination: { page: 1, limit: 20, total: 0 }
 };
 
-export const fetchInventory = createAsyncThunk(
+export const fetchInventory = createAppAsyncThunk(
   "inventory/fetchAll",
     async (args = "", { rejectWithValue }) => {
     try {
@@ -28,7 +29,7 @@ export const fetchInventory = createAsyncThunk(
   }
 );
 
-export const updateStock = createAsyncThunk(
+export const updateStock = createAppAsyncThunk(
   "inventory/updateStock",
   async ({ productId, quantity, notes }, { rejectWithValue }) => {
     try {
@@ -73,7 +74,7 @@ const StoreKeeperInventorySlice = createSlice({
         (action) => action.type.endsWith("/rejected"),
         (state, action) => {
           state.loading = false;
-          state.error = action.payload;
+          state.error = action.payload?.message || action.error?.message || null;
         }
       );
   }

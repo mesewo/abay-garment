@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const generateSellerSalesReport = createAsyncThunk(
+export const generateSellerSalesReport = createAppAsyncThunk(
   "sellerReports/generateSalesReport",
   async ({ startDate, endDate }, { rejectWithValue }) => {
     try {
@@ -38,7 +39,7 @@ const reportsSlice = createSlice({
       })
       .addCase(generateSellerSalesReport.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Unexpected error";
+        state.error = action.payload?.message || action.error?.message || "Unexpected error";
       });
   },
 });

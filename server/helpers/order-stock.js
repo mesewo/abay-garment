@@ -1,135 +1,198 @@
+import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import StoreProduct from "../models/StoreProduct.js";
 import { TERMINAL_STATUSES } from "./payment-rules.js";
+import { upsertRefundForOrder } from "./refunds.js";
 
-/**
- * Gives an order's reserved stock back. Safe to call many times: the
- * `stockReleased` flag is claimed atomically so the stock returns exactly once.
- *
- * By default paid orders are skipped (a paid order keeps its stock). Pass
- * `includePaid: true` when a paid order is being cancelled or rejected.
- */
-export const releaseOrderStock = async (order, { includePaid = false } = {}) => {
-  const id = typeof order === "string" ? order : order?._id;
-  if (!id) return false;
-
-  const filter = { _id: id, stockReleased: { $ne: true } };
-  if (!includePaid) filter.paymentStatus = { $ne: "paid" };
-
-  const claimed = await Order.findOneAndUpdate(
-    filter,
-    { $set: { stockReleased: true } },
-    { new: true }
-  );
-  if (!claimed) return false;
-
-  for (const item of claimed.reservedStock || []) {
+const restoreStockInSession = async (order, session) => {
+  for (const item of order.reservedStock || []) {
     await StoreProduct.updateOne(
       { _id: item.storeProductId },
-      { $inc: { quantity: item.quantity } }
+      { $inc: { quantity: item.quantity } },
+      { session }
     );
     await Product.updateOne(
       { _id: item.productId },
-      { $inc: { soldCount: -item.quantity } }
+      { $inc: { soldCount: -item.quantity } },
+      { session }
     );
   }
-  return true;
+  await Order.updateOne(
+    { _id: order._id, stockReleased: { $ne: true } },
+    { $set: { stockReleased: true } },
+    { session }
+  );
 };
 
-/**
- * Takes the stock of an order again (used when a payment arrives after the
- * order was cancelled by the expiry sweep). All or nothing.
- */
-export const reserveOrderStock = async (order) => {
-  const taken = [];
-  for (const item of order.reservedStock || []) {
-    const updated = await StoreProduct.updateOne(
-      { _id: item.storeProductId, quantity: { $gte: item.quantity } },
-      { $inc: { quantity: -item.quantity } }
-    );
-    if (!updated.modifiedCount) {
-      for (const done of taken) {
-        await StoreProduct.updateOne(
-          { _id: done.storeProductId },
-          { $inc: { quantity: done.quantity } }
-        );
+export const releaseOrderStock = async (orderLike, { includePaid = false, session: suppliedSession } = {}) => {
+  const id = typeof orderLike === "string" ? orderLike : orderLike?._id;
+  if (!id) return false;
+  const session = suppliedSession || await mongoose.startSession();
+  let released = false;
+  try {
+    await session.withTransaction(async () => {
+      const filter = { _id: id, stockReleased: { $ne: true } };
+      if (!includePaid) filter.paymentStatus = { $ne: "paid" };
+      const order = await Order.findOne(filter).session(session);
+      if (!order) return;
+      await restoreStockInSession(order, session);
+      released = true;
+    });
+    return released;
+  } finally {
+    if (!suppliedSession) await session.endSession();
+  }
+};
+
+export const markOrderNeedsRefund = async (orderId, { reason, status, cancelReason } = {}) => {
+  const session = await mongoose.startSession();
+  let order;
+  try {
+    await session.withTransaction(async () => {
+      order = await Order.findById(orderId).session(session);
+      if (!order) return;
+      const set = { needsRefund: true, orderUpdateDate: new Date() };
+      if (status) set.orderStatus = status;
+      if (cancelReason) set.cancelReason = cancelReason;
+      await Order.updateOne({ _id: orderId }, { $set: set }, { session });
+      if (!order.stockReleased) await restoreStockInSession(order, session);
+    });
+  } finally {
+    await session.endSession();
+  }
+  if (!order) return null;
+  const current = await Order.findById(orderId);
+  await upsertRefundForOrder(current, reason || cancelReason || "payment could not be fulfilled");
+  return current;
+};
+
+class InsufficientStockError extends Error {}
+
+export const reserveOrderStock = async (orderLike) => {
+  const id = typeof orderLike === "string" ? orderLike : orderLike?._id;
+  if (!id) return false;
+  const session = await mongoose.startSession();
+  let reserved = false;
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ _id: id, stockReleased: true, paymentStatus: "paid" }).session(session);
+      if (!order) return;
+      try {
+        for (const item of order.reservedStock || []) {
+          const updated = await StoreProduct.updateOne(
+            { _id: item.storeProductId, quantity: { $gte: item.quantity } },
+            { $inc: { quantity: -item.quantity } },
+            { session }
+          );
+          if (!updated.modifiedCount) throw new InsufficientStockError();
+        }
+      } catch (error) {
+        throw error;
       }
-      return false;
-    }
-    taken.push(item);
+      for (const item of order.reservedStock || []) {
+        await Product.updateOne({ _id: item.productId }, { $inc: { soldCount: item.quantity } }, { session });
+      }
+      await Order.updateOne(
+        { _id: id, stockReleased: true, paymentStatus: "paid" },
+        {
+          $set: { orderStatus: "confirmed", stockReleased: false, needsRefund: false, orderUpdateDate: new Date() },
+          $unset: { cancelReason: "" },
+        },
+        { session }
+      );
+      reserved = true;
+    });
+    return reserved;
+  } catch (error) {
+    if (error instanceof InsufficientStockError) return false;
+    throw error;
+  } finally {
+    await session.endSession();
   }
-  for (const item of taken) {
-    await Product.updateOne({ _id: item.productId }, { $inc: { soldCount: item.quantity } });
-  }
-  return true;
 };
 
 const cancelUnpaidChapaOrder = async (id, reason, extraFilter = {}) => {
-  const cancelled = await Order.findOneAndUpdate(
-    {
-      _id: id,
-      paymentMethod: "chapa",
-      paymentStatus: "pending",
-      orderStatus: "pending",
-      ...extraFilter,
-    },
-    { $set: { orderStatus: "cancelled", cancelReason: reason, orderUpdateDate: new Date() } },
-    { new: true }
-  );
-  if (!cancelled) return false;
-  await releaseOrderStock(cancelled);
-  return true;
+  const session = await mongoose.startSession();
+  let cancelled = false;
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOneAndUpdate(
+        { _id: id, paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "pending", ...extraFilter },
+        { $set: { orderStatus: "cancelled", cancelReason: reason, orderUpdateDate: new Date() } },
+        { new: true, session }
+      );
+      if (!order) return;
+      if (!order.stockReleased) await restoreStockInSession(order, session);
+      cancelled = true;
+    });
+    return cancelled;
+  } finally {
+    await session.endSession();
+  }
 };
 
-/** Cancels unpaid Chapa orders whose 30 minute window has passed. */
+/** Retries expired reservations and makes sure every refund-required order has a queue row. */
 export const cancelExpiredChapaOrders = async () => {
   const expired = await Order.find({
-    paymentMethod: "chapa",
-    paymentStatus: "pending",
-    orderStatus: "pending",
-    expiresAt: { $lte: new Date() },
+    paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "pending", expiresAt: { $lte: new Date() },
   }).select("_id");
+  for (const order of expired) await cancelUnpaidChapaOrder(order._id, "expired", { expiresAt: { $lte: new Date() } });
 
-  for (const order of expired) {
-    await cancelUnpaidChapaOrder(order._id, "expired", { expiresAt: { $lte: new Date() } });
+  const latePayments = await Order.find({
+    paymentStatus: "paid",
+    orderStatus: "cancelled",
+    stockReleased: true,
+    needsRefund: { $ne: true },
+    cancelReason: { $in: ["expired", "superseded"] },
+  });
+  for (const order of latePayments) {
+    const reserved = await reserveOrderStock(order);
+    if (!reserved) {
+      const current = await Order.findById(order._id);
+      if (current?.paymentStatus === "paid" && current.orderStatus === "cancelled" && current.stockReleased) {
+        await markOrderNeedsRefund(order._id, {
+          status: "cancelled",
+          cancelReason: "out_of_stock",
+          reason: "paid payment could not be fulfilled because stock was unavailable",
+        });
+      }
+    }
+  }
+
+  const refunds = await Order.find({ needsRefund: true });
+  for (const order of refunds) {
+    if (!order.stockReleased) await releaseOrderStock(order, { includePaid: true });
+    await upsertRefundForOrder(order, order.cancelReason || "payment could not be fulfilled");
   }
 };
 
-/**
- * A buyer starting a new checkout abandons their earlier unpaid ones, so the
- * old reservations do not block the items they are about to buy again.
- */
 export const cancelUnpaidChapaOrdersForUser = async (userId, reason = "superseded") => {
-  const open = await Order.find({
-    userId,
-    paymentMethod: "chapa",
-    paymentStatus: "pending",
-    orderStatus: "pending",
-  }).select("_id");
-
-  for (const order of open) {
-    await cancelUnpaidChapaOrder(order._id, reason);
-  }
+  const open = await Order.find({ userId, paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "pending" }).select("_id");
+  for (const order of open) await cancelUnpaidChapaOrder(order._id, reason);
 };
 
-/**
- * Cancels or rejects an order on behalf of staff. The status change is atomic
- * and only happens once. Stock always goes back, and a paid order is flagged
- * so the money can be refunded.
- */
 export const closeOrder = async (orderId, { status, reason }) => {
-  const before = await Order.findOneAndUpdate(
-    { _id: orderId, orderStatus: { $nin: TERMINAL_STATUSES } },
-    { $set: { orderStatus: status, cancelReason: reason, orderUpdateDate: new Date() } },
-    { new: false }
-  );
+  const session = await mongoose.startSession();
+  let before;
+  try {
+    await session.withTransaction(async () => {
+      before = await Order.findOneAndUpdate(
+        { _id: orderId, orderStatus: { $nin: TERMINAL_STATUSES } },
+        { $set: { orderStatus: status, cancelReason: reason, orderUpdateDate: new Date() } },
+        { new: false, session }
+      );
+      if (!before) return;
+      if (before.paymentStatus === "paid") {
+        await Order.updateOne({ _id: orderId }, { $set: { needsRefund: true } }, { session });
+      }
+      if (!before.stockReleased) await restoreStockInSession(before, session);
+    });
+  } finally {
+    await session.endSession();
+  }
   if (!before) return { ok: false };
-
-  const paid = before.paymentStatus === "paid";
-  if (paid) await Order.updateOne({ _id: orderId }, { $set: { needsRefund: true } });
-  await releaseOrderStock(before, { includePaid: true });
-
   const order = await Order.findById(orderId);
-  return { ok: true, order, needsRefund: paid };
+  if (before.paymentStatus === "paid") await upsertRefundForOrder(order, reason);
+  return { ok: true, order, needsRefund: before.paymentStatus === "paid" };
 };

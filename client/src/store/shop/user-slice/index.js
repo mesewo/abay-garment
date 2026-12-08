@@ -1,7 +1,8 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-export const uploadAvatar = createAsyncThunk(
+export const uploadAvatar = createAppAsyncThunk(
   "user/uploadAvatar",
   async (formData, { rejectWithValue }) => {
     try {
@@ -13,7 +14,7 @@ export const uploadAvatar = createAsyncThunk(
   }
 );
 
-export const updateProfile = createAsyncThunk(
+export const updateProfile = createAppAsyncThunk(
   "user/updateProfile",
   async (payload, { rejectWithValue }) => {
     try {
@@ -25,20 +26,20 @@ export const updateProfile = createAsyncThunk(
   }
 );
 
-export const changePassword = createAsyncThunk("user/changePassword", async (payload) => {
+export const changePassword = createAppAsyncThunk("user/changePassword", async (payload) => {
   await axios.post("/api/shop/users/change-password", payload, { withCredentials: true });
 });
-export const deactivateAccount = createAsyncThunk("user/deactivateAccount", async () => {
+export const deactivateAccount = createAppAsyncThunk("user/deactivateAccount", async () => {
   await axios.post("/api/shop/users/deactivate", {}, { withCredentials: true });
 });
-export const deleteAccount = createAsyncThunk("user/deleteAccount", async () => {
+export const deleteAccount = createAppAsyncThunk("user/deleteAccount", async () => {
   await axios.delete("/api/shop/users/delete", { withCredentials: true });
 });
-export const fetchMyReviews = createAsyncThunk("user/fetchMyReviews", async () => {
+export const fetchMyReviews = createAppAsyncThunk("user/fetchMyReviews", async () => {
   const res = await axios.get("/api/shop/users/my-reviews", { withCredentials: true });
   return res.data.feedbacks;
 });
-export const fetchCurrentUser = createAsyncThunk(
+export const fetchCurrentUser = createAppAsyncThunk(
   "user/fetchCurrentUser",
   async (_, { rejectWithValue }) => {
     try {

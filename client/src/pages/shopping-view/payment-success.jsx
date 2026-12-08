@@ -118,8 +118,7 @@ export default function PaymentSuccess() {
           {allRefund
             ? "Your payment arrived after the items were released and they are no longer in stock. "
             : "Some of the items in your checkout are no longer in stock. "}
-          Your money will be refunded for {allRefund ? "this order" : "those orders"}. Please
-          contact support with the order number
+          Your refund is being processed by the shop for {allRefund ? "this order" : "those orders"}. Keep the order number
           {refundSet.size > 1 ? "s" : ""}:{" "}
           <span className="font-mono">
             {[...refundSet].map((id) => id.slice(-8)).join(", ")}

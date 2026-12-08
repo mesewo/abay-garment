@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Async thunk to fetch feedback
-export const fetchFeedbacks = createAsyncThunk(
+export const fetchFeedbacks = createAppAsyncThunk(
   "feedback/fetchFeedbacks",
   async (_, { rejectWithValue }) => {
     try {
@@ -34,7 +35,7 @@ const feedbackSlice = createSlice({
       })
       .addCase(fetchFeedbacks.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

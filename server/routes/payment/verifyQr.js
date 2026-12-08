@@ -16,16 +16,16 @@ router.get("/", validate({ query: z.object({ ref: z.string().min(1).max(200) }).
   try {
     const order = await Order.findOne({ paymentId: ref });
     if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+    if (req.user.role === "seller" && String(order.seller) !== req.user.id) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
 
     return res.json({
       orderId: order._id,
       paid: order.paymentStatus === "paid",
       cancelled: ["cancelled", "rejected"].includes(order.orderStatus),
-      items: order.orderItems,
+      items: order.orderItems.map(({ title, quantity }) => ({ title, quantity })),
       isQRVerified: order.isQRVerified,
-      paidAt: order.paymentPaidAt,
-      userId: order.userId,
-      store: order.store,
     });
   } catch (error) {
     logger.error("QR lookup error:", error);

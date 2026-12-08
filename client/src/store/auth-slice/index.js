@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -10,7 +11,7 @@ const initialState = {
   error: null,
 };
 
-export const registerUser = createAsyncThunk(
+export const registerUser = createAppAsyncThunk(
   "auth/register",
   async (formData, { rejectWithValue }) => {
     try {
@@ -26,7 +27,7 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-export const loginUser = createAsyncThunk(
+export const loginUser = createAppAsyncThunk(
   "auth/login",
   async (formData, { rejectWithValue }) => {
     try {
@@ -42,7 +43,7 @@ export const loginUser = createAsyncThunk(
   }
 );
 
-export const loginWithGoogle = createAsyncThunk(
+export const loginWithGoogle = createAppAsyncThunk(
   "auth/googleLogin",
   async (googleData, { rejectWithValue }) => {
     try {
@@ -58,7 +59,7 @@ export const loginWithGoogle = createAsyncThunk(
   }
 );
 
-export const forgotPassword = createAsyncThunk(
+export const forgotPassword = createAppAsyncThunk(
   "auth/forgotPassword",
   async (payload, { rejectWithValue }) => {
     try {
@@ -75,7 +76,7 @@ export const forgotPassword = createAsyncThunk(
   }
 );
 
-export const resetPassword = createAsyncThunk(
+export const resetPassword = createAppAsyncThunk(
   "auth/resetPassword",
   async ({ token, password }, { rejectWithValue }) => {
     try {
@@ -91,7 +92,7 @@ export const resetPassword = createAsyncThunk(
   }
 );
 
-export const logoutUser = createAsyncThunk(
+export const logoutUser = createAppAsyncThunk(
   "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
@@ -107,7 +108,7 @@ export const logoutUser = createAsyncThunk(
   }
 );
 
-export const checkAuth = createAsyncThunk(
+export const checkAuth = createAppAsyncThunk(
   "auth/checkAuth",
   async (_, { rejectWithValue }) => {
     try {

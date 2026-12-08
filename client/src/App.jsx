@@ -22,6 +22,7 @@ import { checkAuth } from "./store/auth-slice";
 const AuthLogin = lazy(() => import("./pages/auth/login"));
 const AuthRegister = lazy(() => import("./pages/auth/register"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/forgot-password"));
+const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPassword"));
 
 // Admin pages
 const AdminDashboard = lazy(() => import("./pages/admin-view/dashboard"));
@@ -56,6 +57,7 @@ const StorekeeperSettings = lazy(() => import("./pages/store-keeper-view/setting
 const AccountantDashboard = lazy(() => import("./pages/accountant-view/dashboard"));
 const AccountantTransactions = lazy(() => import("./pages/accountant-view/transactions"));
 const AccountantRequests = lazy(() => import("./pages/accountant-view/requests"));
+const AccountantRefunds = lazy(() => import("./pages/accountant-view/refunds"));
 const AccountantReports = lazy(() => import("./pages/accountant-view/reports"));
 
 // Shopping pages
@@ -148,6 +150,7 @@ function App() {
           <Route path="login" element={<AuthLogin />} />
           <Route path="register" element={<AuthRegister />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password/:token" element={<ResetPasswordPage />} />
         </Route>
 
         {/* Admin Routes */}
@@ -267,6 +270,7 @@ function App() {
           <Route path="dashboard" element={<AccountantDashboard />} />
           <Route path="transactions" element={<AccountantTransactions />} />
           <Route path="requests" element={<AccountantRequests />} />
+          <Route path="refunds" element={<AccountantRefunds />} />
           <Route path="reports" element={<AccountantReports />} />
         </Route>
 

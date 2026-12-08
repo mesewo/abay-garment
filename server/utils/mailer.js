@@ -27,8 +27,7 @@ export const sendMail = async ({ to, subject, html }) => {
     if (process.env.NODE_ENV === "production") {
       throw new Error("Email service is not configured");
     }
-    console.warn(`[mailer] EMAIL_USER/EMAIL_PASS missing. Email to ${to}: ${subject}`);
-    console.warn(`[mailer] Development preview:\n${html}`);
+    console.warn(`[mailer] Development email preview: to=${to}; subject=${subject}`);
     return { accepted: [] };
   }
 

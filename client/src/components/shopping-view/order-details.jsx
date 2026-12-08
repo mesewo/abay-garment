@@ -87,6 +87,10 @@ function ShoppingOrderDetailsView({ orderDetails }) {
           </div>
         </div>
 
+        {orderDetails?.needsRefund && (
+          <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">Your refund is being processed by the shop.</p>
+        )}
+
         {/* Order Summary Section */}
         <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

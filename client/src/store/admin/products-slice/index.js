@@ -1,13 +1,15 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
   isLoading: false,
   productList: [],
   pagination: { page: 1, limit: 20, total: 0 },
+  error: null,
 };
 
-export const addNewProduct = createAsyncThunk(
+export const addNewProduct = createAppAsyncThunk(
   "/products/addnewproduct",
   async (formData) => {
     const result = await axios.post(
@@ -24,7 +26,7 @@ export const addNewProduct = createAsyncThunk(
   }
 );
 
-export const fetchAllProducts = createAsyncThunk(
+export const fetchAllProducts = createAppAsyncThunk(
   "/products/fetchAllProducts",
   async (page = 1) => {
     const result = await axios.get(
@@ -35,7 +37,7 @@ export const fetchAllProducts = createAsyncThunk(
   }
 );
 
-export const editProduct = createAsyncThunk(
+export const editProduct = createAppAsyncThunk(
   "/products/editProduct",
   async ({ id, formData }) => {
     const result = await axios.put(
@@ -52,7 +54,7 @@ export const editProduct = createAsyncThunk(
   }
 );
 
-export const deleteProduct = createAsyncThunk(
+export const deleteProduct = createAppAsyncThunk(
   "/products/deleteProduct",
   async (id) => {
     const result = await axios.delete(
@@ -79,7 +81,7 @@ const AdminProductsSlice = createSlice({
       })
       .addCase(fetchAllProducts.rejected, (state, action) => {
         state.isLoading = false;
-        state.productList = [];
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

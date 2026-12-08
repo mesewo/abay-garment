@@ -16,6 +16,13 @@ export const validate = ({ body, params, query } = {}) => (req, res, next) => {
         path: [part, ...issue.path].join("."),
         message: issue.message,
       })));
+    } else if (part === "query") {
+      Object.defineProperty(req, "query", {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value: result.data,
+      });
     } else if (part === "body") {
       req.body = result.data;
     }
@@ -37,13 +44,16 @@ export const validateObjectId = (paramName) =>
   });
 
 export const getPagination = (query = {}, maxLimit = 100) => {
-  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
-  const limit = Math.min(maxLimit, Math.max(1, Number.parseInt(query.limit, 10) || 20));
+  const page = Math.min(10_000, Math.max(1, Number(query.page) || 1));
+  const limit = Math.min(maxLimit, Math.max(1, Number(query.limit) || 20));
   return { page, limit, skip: (page - 1) * limit };
 };
 
+const paginationNumber = (max) =>
+  z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(max)).optional();
+
 export const paginationQuerySchema = (maxLimit = 100) =>
   z.object({
-    page: z.coerce.number().int().positive().optional(),
-    limit: z.coerce.number().int().positive().max(maxLimit).optional(),
+    page: paginationNumber(10_000),
+    limit: paginationNumber(maxLimit),
   }).passthrough();

@@ -15,6 +15,7 @@ import { addFeedback, getFeedbackDetails } from "@/store/shop/feedback-slice";
 import { getAllOrdersByUserId } from "@/store/shop/order-slice";
 import { fetchStoreProductStock } from "@/store/shop/products-slice";
 import { useNavigate } from "react-router-dom";
+import { getEffectivePrice } from "@/lib/utils";
 
 const MIN_BULK_QUANTITY = 10; // Minimum quantity for bulk requests
 
@@ -25,6 +26,8 @@ function ProductDetailsDialog({
   storeId,
   isBulk,
 }) {
+  const effectivePrice = getEffectivePrice(productDetails);
+  const hasSale = effectivePrice > 0 && effectivePrice !== Number(productDetails?.price);
   const [feedbackMsg, setFeedbackMsg] = useState("");
   const [rating, setRating] = useState(0);
   const dispatch = useDispatch();
@@ -298,14 +301,14 @@ function ProductDetailsDialog({
           <div className="flex items-center justify-between mb-2">
             <p
               className={`text-3xl font-bold text-primary ${
-                productDetails?.salePrice > 0 ? "line-through" : ""
+                hasSale ? "line-through" : ""
               }`}
             >
-              Br{productDetails?.price}
+              Br{hasSale ? productDetails?.price : effectivePrice}
             </p>
-            {productDetails?.salePrice > 0 ? (
+            {hasSale ? (
               <p className="text-2xl font-bold text-muted-foreground">
-                Br{productDetails?.salePrice}
+                Br{effectivePrice}
               </p>
             ) : null}
           </div>

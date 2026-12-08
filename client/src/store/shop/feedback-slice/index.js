@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Async thunk to fetch all feedback
-export const getAllFeedback = createAsyncThunk(
+export const getAllFeedback = createAppAsyncThunk(
   "shopFeedback/getAllFeedback",
   async (_, { rejectWithValue }) => {
     try {
@@ -17,7 +18,7 @@ export const getAllFeedback = createAsyncThunk(
 );
 
 // Async thunk to fetch feedback details
-export const getFeedbackDetails = createAsyncThunk(
+export const getFeedbackDetails = createAppAsyncThunk(
   "shopFeedback/getFeedbackDetails",
   async (id, { rejectWithValue }) => {
     try {
@@ -33,7 +34,7 @@ export const getFeedbackDetails = createAsyncThunk(
   }
 );
 
-export const addFeedback = createAsyncThunk(
+export const addFeedback = createAppAsyncThunk(
   "shopFeedback/addFeedback",
   async (formData, { rejectWithValue }) => {
     try {
@@ -73,7 +74,7 @@ export const shopFeedbackSlice = createSlice({
       })
       .addCase(getAllFeedback.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(getFeedbackDetails.pending, (state) => {
         state.isLoading = true;
@@ -85,11 +86,11 @@ export const shopFeedbackSlice = createSlice({
       })
       .addCase(getFeedbackDetails.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(addFeedback.pending, (state, action) => {
         state.isLoading = true;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(addFeedback.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -98,7 +99,7 @@ export const shopFeedbackSlice = createSlice({
       })
       .addCase(addFeedback.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

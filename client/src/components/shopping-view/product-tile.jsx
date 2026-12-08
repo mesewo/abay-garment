@@ -3,6 +3,7 @@ import { brandOptionsMap, categoryOptionsMap } from "@/config";
 import { Badge } from "../ui/badge";
 import { Star } from "lucide-react";
 import { useSelector } from "react-redux";
+import { getEffectivePrice } from "@/lib/utils";
 
 // Helper to render stars
 function renderStars(rating) {
@@ -56,6 +57,8 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
       : 0;
 
   const feedbackCount = approvedFeedback.length;
+  const effectivePrice = getEffectivePrice(product);
+  const hasSale = effectivePrice > 0 && effectivePrice !== Number(product?.price);
 
   const stock =
     typeof product?.totalStock === "number"
@@ -86,7 +89,7 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
             <Badge className="absolute top-3 left-3 bg-yellow-500 hover:bg-yellow-600 text-white shadow">
               {`Only ${stock} left`}
             </Badge>
-          ) : product?.salePrice > 0 ? (
+          ) : hasSale ? (
             <Badge className="absolute top-3 left-3 bg-green-600 hover:bg-green-700 text-white shadow">
               Sale
             </Badge>
@@ -107,16 +110,16 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
           <div className="flex items-end gap-2 mb-2">
             <span
               className={`${
-                product?.salePrice > 0
+                hasSale
                   ? "line-through text-gray-400 dark:text-gray-500"
                   : "text-primary"
               } text-base font-semibold`}
             >
-              Br{product?.price}
+              Br{hasSale ? product?.price : effectivePrice}
             </span>
-            {product?.salePrice > 0 && (
+            {hasSale && (
               <span className="text-base font-bold text-primary">
-                Br{product?.salePrice}
+                Br{effectivePrice}
               </span>
             )}
           </div>

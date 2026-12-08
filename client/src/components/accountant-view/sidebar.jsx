@@ -4,6 +4,7 @@ import {
   FileText,
   LayoutDashboard,
   ReceiptText,
+  RotateCcw,
 } from "lucide-react";
 import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
@@ -33,6 +34,12 @@ const menuItems = [
     label: "Reports",
     path: "/accountant/reports",
     icon: <FileText className="w-5 h-5" />,
+  },
+  {
+    id: "refunds",
+    label: "Refunds",
+    path: "/accountant/refunds",
+    icon: <RotateCcw className="w-5 h-5" />,
   },
 ];
 

@@ -326,10 +326,12 @@ export const resetPassword = async (req, res) => {
     }
 
     const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
-    const user = await User.findOne({
-      resetPasswordToken: hashedToken,
-      resetPasswordExpire: { $gt: Date.now() },
-    });
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await User.findOneAndUpdate(
+      { resetPasswordToken: hashedToken, resetPasswordExpire: { $gt: Date.now() } },
+      { $set: { password: passwordHash }, $inc: { tokenVersion: 1 }, $unset: { resetPasswordToken: 1, resetPasswordExpire: 1 } },
+      { new: true, runValidators: true }
+    );
 
     if (!user) {
       return res.status(400).json({
@@ -338,17 +340,15 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    user.password = await bcrypt.hash(password, 12);
-    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpire = undefined;
-    await user.save();
-
-    await sendMail({
-      to: user.email,
-      subject: "Password Changed Successfully",
-      html: `<p>Your password has been changed successfully.</p><p>If you did not make this change, contact support immediately.</p>`,
-    });
+    try {
+      await sendMail({
+        to: user.email,
+        subject: "Password Changed Successfully",
+        html: `<p>Your password has been changed successfully.</p><p>If you did not make this change, contact support immediately.</p>`,
+      });
+    } catch (mailError) {
+      logger.error("Password changed notification email failed:", mailError);
+    }
 
     return res.json({
       success: true,
@@ -464,15 +464,14 @@ export const resendOTP = async (req, res) => {
 
     const pending = await PendingUser.findOne({ email });
     if (!pending) {
-      return res.status(400).json({
-        success: false,
-        message: "No registration in progress for this email. Please register again.",
-      });
+      logger.info("OTP resend suppressed: no pending registration");
+      return neutralRegisterResponse(res);
     }
 
     const otp = generateOtp();
     if (!canSendEmail(pending)) {
-      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+      logger.info("OTP resend suppressed by cooldown or send limit");
+      return neutralRegisterResponse(res);
     }
     pending.otpHash = hashOtp(otp);
     pending.otpExpire = new Date(Date.now() + OTP_TTL_MS);
@@ -480,9 +479,13 @@ export const resendOTP = async (req, res) => {
     recordEmailSend(pending);
     await pending.save();
 
-    await sendOtpEmail(email, otp);
+    try {
+      await sendOtpEmail(email, otp);
+    } catch (mailError) {
+      logger.error("Resend OTP email failed:", mailError);
+    }
 
-    return res.json({ success: true, message: "OTP resent to your email." });
+    return neutralRegisterResponse(res);
   } catch (error) {
     logger.error("Resend OTP error:", error);
     return res.status(500).json({ success: false, message: "Could not resend OTP" });

@@ -1,9 +1,10 @@
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
 // store/productRequest-slice.js
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Seller actions
-export const requestProduct = createAsyncThunk(
+export const requestProduct = createAppAsyncThunk(
   "productRequest/requestProduct",
   async (payload) => {
     const res = await axios.post(
@@ -15,7 +16,7 @@ export const requestProduct = createAsyncThunk(
   }
 );
 
-export const fetchMyRequests = createAsyncThunk(
+export const fetchMyRequests = createAppAsyncThunk(
   "productRequest/fetchMyRequests",
   async () => {
     const res = await axios.get("/api/product-requests/me", {
@@ -26,7 +27,7 @@ export const fetchMyRequests = createAsyncThunk(
 );
 
 // Storekeeper actions
-export const fetchAllRequests = createAsyncThunk(
+export const fetchAllRequests = createAppAsyncThunk(
   "productRequest/fetchAllRequests",
   async (page = 1) => {
     const res = await axios.get("/api/product-requests", {
@@ -37,7 +38,7 @@ export const fetchAllRequests = createAsyncThunk(
   }
 );
 
-export const approveRequest = createAsyncThunk(
+export const approveRequest = createAppAsyncThunk(
   "productRequest/approveRequest",
   async (id) => {
     const res = await axios.put(
@@ -50,7 +51,7 @@ export const approveRequest = createAsyncThunk(
   }
 );
 
-export const rejectRequest = createAsyncThunk(
+export const rejectRequest = createAppAsyncThunk(
   "productRequest/rejectRequest",
   async (id) => {
     const res = await axios.put(
@@ -62,7 +63,7 @@ export const rejectRequest = createAsyncThunk(
   }
 );
 
-export const fetchProductRequestTrend = createAsyncThunk(
+export const fetchProductRequestTrend = createAppAsyncThunk(
   "storeKeeperReports/fetchProductRequestTrend",
   async ({ start, end }) => {
     const response = await axios.get(
@@ -72,7 +73,7 @@ export const fetchProductRequestTrend = createAsyncThunk(
   }
 );
 
-export const markRequestDelivered = createAsyncThunk(
+export const markRequestDelivered = createAppAsyncThunk(
   "productRequest/markRequestDelivered",
   async (requestId, { rejectWithValue }) => {
     try {
@@ -142,7 +143,7 @@ const productRequestSlice = createSlice({
         );
       })
       .addCase(markRequestDelivered.rejected, (state, action) => {
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 import { fetchCartItems } from "@/store/shop/cart-slice";
 import { Label } from "../ui/label";
 import DarkModeToggle from "./DarkModeToggle";
+import { useToast } from "../ui/use-toast";
 
 function MenuItems() {
   const navigate = useNavigate();
@@ -76,6 +77,7 @@ function HeaderRightContent() {
   const dispatch = useDispatch();
   const { bulkCartItems } = useSelector((state) => state.bulkCart);
   const [openBulkCartSheet, setOpenBulkCartSheet] = useState(false);
+  const { toast } = useToast();
 
   function handleLogout() {
     dispatch(logoutUser());
@@ -84,10 +86,17 @@ function HeaderRightContent() {
 
   useEffect(() => {
     if (user?.id) {
-      dispatch(fetchCartItems(user.id));
+      dispatch(fetchCartItems(user.id)).then((result) => {
+        if (result.meta.requestStatus === "rejected") {
+          toast({
+            title: result.payload?.message || "Could not refresh your cart",
+            variant: "destructive",
+          });
+        }
+      });
       dispatch(fetchBulkCartItems(user.id));
     }
-  }, [dispatch, user?.id]);
+  }, [dispatch, toast, user?.id]);
 
   return (
     <div className="flex lg:items-center lg:flex-row flex-col gap-4">

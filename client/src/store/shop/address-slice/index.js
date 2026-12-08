@@ -1,12 +1,14 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
   isLoading: false,
   addressList: [],
+  error: null,
 };
 
-export const addNewAddress = createAsyncThunk(
+export const addNewAddress = createAppAsyncThunk(
   "/addresses/addNewAddress",
   async (formData) => {
     const response = await axios.post(
@@ -18,7 +20,7 @@ export const addNewAddress = createAsyncThunk(
   }
 );
 
-export const fetchAllAddresses = createAsyncThunk(
+export const fetchAllAddresses = createAppAsyncThunk(
   "/addresses/fetchAllAddresses",
   async (userId) => {
     const response = await axios.get(
@@ -29,7 +31,7 @@ export const fetchAllAddresses = createAsyncThunk(
   }
 );
 
-export const editaAddress = createAsyncThunk(
+export const editaAddress = createAppAsyncThunk(
   "/addresses/editaAddress",
   async ({ userId, addressId, formData }) => {
     const response = await axios.put(
@@ -41,7 +43,7 @@ export const editaAddress = createAsyncThunk(
   }
 );
 
-export const deleteAddress = createAsyncThunk(
+export const deleteAddress = createAppAsyncThunk(
   "/addresses/deleteAddress",
   async ({ userId, addressId }) => {
     const response = await axios.delete(
@@ -64,8 +66,9 @@ const addressSlice = createSlice({
       .addCase(addNewAddress.fulfilled, (state, action) => {
         state.isLoading = false;
       })
-      .addCase(addNewAddress.rejected, (state) => {
+      .addCase(addNewAddress.rejected, (state, action) => {
         state.isLoading = false;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(fetchAllAddresses.pending, (state) => {
         state.isLoading = true;
@@ -74,9 +77,9 @@ const addressSlice = createSlice({
         state.isLoading = false;
         state.addressList = action.payload.data;
       })
-      .addCase(fetchAllAddresses.rejected, (state) => {
+      .addCase(fetchAllAddresses.rejected, (state, action) => {
         state.isLoading = false;
-        state.addressList = [];
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

@@ -1,8 +1,9 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 // Async thunk: Fetch admin dashboard statistics and recent orders
-export const fetchAdminDashboardStats = createAsyncThunk(
+export const fetchAdminDashboardStats = createAppAsyncThunk(
   "adminDashboard/fetchStats",
   async (_, { rejectWithValue }) => {
     try {
@@ -55,7 +56,7 @@ const dashboardSlice = createSlice({
       })
       .addCase(fetchAdminDashboardStats.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || "Unexpected error";
+        state.error = action.payload?.message || action.error?.message || "Unexpected error";
       });
   },
 });

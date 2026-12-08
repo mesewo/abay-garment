@@ -2,9 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import request from "supertest";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 const mocks = vi.hoisted(() => ({
   sendMail: vi.fn(),
@@ -51,6 +52,7 @@ let Cart;
 let Address;
 let BulkCart;
 let ProductRequest;
+let Refund;
 let buyer;
 
 const createUser = async (role = "buyer", extra = {}) => User.create({
@@ -92,7 +94,7 @@ beforeAll(async () => {
   if (process.env.TEST_MONGODB_URI) {
     mongoUri = process.env.TEST_MONGODB_URI;
   } else {
-    mongo = await MongoMemoryServer.create();
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     mongoUri = mongo.getUri();
   }
   await mongoose.connect(mongoUri);
@@ -108,6 +110,7 @@ beforeAll(async () => {
   ({ default: Address } = await import("../models/Address.js"));
   ({ default: BulkCart } = await import("../models/BulkCart.js"));
   ({ default: ProductRequest } = await import("../models/ProductRequest.js"));
+  ({ default: Refund } = await import("../models/Refund.js"));
 }, 180_000);
 
 afterAll(async () => {
@@ -117,7 +120,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await Promise.all(
-    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest]
+    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest, Refund]
       .map((model) => model.deleteMany({}))
   );
   mocks.sendMail.mockReset().mockResolvedValue({ accepted: [] });
@@ -138,6 +141,7 @@ describe("app health and route guards", () => {
     const available = await request(app).get("/api/health");
     expect(available.status).toBe(200);
     expect(available.headers["x-request-id"]).not.toBe(unavailable.headers["x-request-id"]);
+    expect(available.headers["x-request-id"]).toBeTruthy();
   });
 
   const roleMounts = [
@@ -151,6 +155,8 @@ describe("app health and route guards", () => {
     ["admin settings", "get", "/api/admin/settings/"],
     ["admin features", "get", "/api/admin/features/get"],
     ["accountant", "get", "/api/accountant/transactions"],
+    ["accountant refunds", "get", "/api/accountant/refunds"],
+    ["accountant refund completion", "post", "/api/accountant/refunds/507f1f77bcf86cd799439011/complete"],
     ["factman products", "get", "/api/factman/products/get"],
     ["factman orders", "get", "/api/factman/orders/get"],
     ["factman users", "get", "/api/factman/users/"],
@@ -177,6 +183,17 @@ describe("app health and route guards", () => {
   it.each(roleMounts)("%s returns 401 without a cookie and 403 for the wrong role", async (_name, method, path) => {
     expect((await request(app)[method](path).set(csrf)).status).toBe(401);
     expect((await authed(request(app)[method](path).set(csrf), buyer)).status).toBe(403);
+  });
+
+  it.each([
+    ["cart", "get", "/api/shop/cart/get/507f1f77bcf86cd799439011"],
+    ["bulk cart", "get", "/api/shop/bulk-cart/get/507f1f77bcf86cd799439011"],
+    ["address", "get", "/api/shop/address/get/507f1f77bcf86cd799439011"],
+    ["my orders", "get", "/api/shop/order/user/507f1f77bcf86cd799439011"],
+    ["order creation", "post", "/api/shop/order/create"],
+  ])("buyer-only %s route denies other authenticated roles", async (_name, method, path) => {
+    const seller = await createUser("seller");
+    expect((await authed(request(app)[method](path).set(csrf), seller)).status).toBe(403);
   });
 
   it.each([
@@ -272,7 +289,15 @@ describe("registration and authentication", () => {
       .set(csrf)
       .send({ email });
 
-    expect(response.status).toBe(429);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true, message: "If this email can be registered, we sent a code." });
+    expect(mocks.sendOtpEmail).not.toHaveBeenCalled();
+  });
+
+  it("returns the same response for resend OTP when no pending registration exists", async () => {
+    const response = await request(app).post("/api/auth/resend-otp").set(csrf).send({ email: "absent-otp@example.com" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ success: true, message: "If this email can be registered, we sent a code." });
     expect(mocks.sendOtpEmail).not.toHaveBeenCalled();
   });
 
@@ -357,6 +382,51 @@ describe("orders, payments, and ownership", () => {
     expect((await StoreProduct.findById(mapping._id)).quantity).toBe(7);
   });
 
+  it("keeps the same product as separate cart rows for two stores", async () => {
+    const seller = await createUser("seller");
+    const sellerTwo = await createUser("seller");
+    const store = await Store.create({ name: "Cart Store One", createdBy: seller._id, assignedSellers: [seller._id] });
+    const storeTwo = await Store.create({ name: "Cart Store Two", createdBy: sellerTwo._id, assignedSellers: [sellerTwo._id] });
+    const product = await Product.create({ title: "Shared Garment", description: "Shared", image: "https://example.test/shared.png", category: "men", price: 30, totalStock: 20, seller: seller._id });
+    await StoreProduct.create([{ product: product._id, store: store._id, seller: seller._id, quantity: 5 }, { product: product._id, store: storeTwo._id, seller: sellerTwo._id, quantity: 9 }]);
+
+    for (const storeId of [store._id, storeTwo._id]) {
+      const added = await authed(request(app).post("/api/shop/cart/add").set(csrf), buyer).send({ productId: String(product._id), storeId: String(storeId), quantity: 2 });
+      expect(added.status).toBe(200);
+    }
+    const fetched = await authed(request(app).get(`/api/shop/cart/get/${buyer._id}`), buyer);
+    expect(fetched.body.data.items).toHaveLength(2);
+    expect(fetched.body.data.items.map((item) => item.availableStock).sort()).toEqual([5, 9]);
+
+    const update = await authed(request(app).put("/api/shop/cart/update-cart").set(csrf), buyer).send({ productId: String(product._id), storeId: String(store._id), quantity: 3 });
+    expect(update.status).toBe(200);
+    expect(update.body.data.items.find((item) => String(item.storeId) === String(store._id)).quantity).toBe(3);
+    expect(update.body.data.items.find((item) => String(item.storeId) === String(storeTwo._id)).quantity).toBe(2);
+  });
+
+  it("allows only one parallel password reset to consume a token", async () => {
+    const token = "parallel-reset-token";
+    const hashedToken = (await import("node:crypto")).createHash("sha256").update(token).digest("hex");
+    const user = await createUser("buyer", { resetPasswordToken: hashedToken, resetPasswordExpire: new Date(Date.now() + 60_000) });
+    const perform = (password) => request(app).post("/api/auth/reset-password").set(csrf).send({ token, password });
+    const [first, second] = await Promise.all([perform("FirstSecurePass123!"), perform("SecondSecurePass123!")]);
+    expect([first.status, second.status].sort()).toEqual([200, 400]);
+    const updated = await User.findById(user._id);
+    expect(updated.resetPasswordToken).toBeUndefined();
+    expect(updated.tokenVersion).toBe(1);
+    expect(await bcrypt.compare("FirstSecurePass123!", updated.password) || await bcrypt.compare("SecondSecurePass123!", updated.password)).toBe(true);
+  });
+
+  it("rejects assigning a seller to a second store", async () => {
+    const storeKeeper = await createUser("store_keeper");
+    const seller = await createUser("seller");
+    const existingStore = await Store.create({ name: "Existing", createdBy: storeKeeper._id, assignedSellers: [seller._id] });
+    await User.updateOne({ _id: seller._id }, { store: existingStore._id });
+    const response = await authed(request(app).post("/api/storekeeper/stores/").set(csrf), storeKeeper).send({ name: "Other", assignedSellers: [String(seller._id)] });
+    expect(response.status).toBe(400);
+    expect(response.body.message).toMatch(/already assigned to a different store/i);
+  });
+
   it("rejects checkout above store stock without reserving or creating an order", async () => {
     const { store, product, mapping } = await createCatalogFixture({ stock: 1 });
     const response = await authed(
@@ -397,6 +467,30 @@ describe("orders, payments, and ownership", () => {
     expect((await Order.findById(order._id)).isQRVerified).toBe(true);
   });
 
+  it("hides QR order lookup from other sellers and returns only the minimal order data", async () => {
+    const assignedSeller = await createUser("seller");
+    const otherSeller = await createUser("seller");
+    const order = await Order.create({
+      userId: buyer._id,
+      seller: assignedSeller._id,
+      orderItems: [{ title: "QR Garment", quantity: 2, productId: new mongoose.Types.ObjectId(), price: 10 }],
+      totalAmount: 20,
+      paymentMethod: "chapa",
+      paymentStatus: "paid",
+      orderStatus: "confirmed",
+      paymentId: "qr-ref-hidden",
+      isQRVerified: false,
+    });
+    const hidden = await authed(request(app).get("/api/payment/verify-qr").query({ ref: "qr-ref-hidden" }), otherSeller);
+    expect(hidden.status).toBe(404);
+
+    const visible = await authed(request(app).get("/api/payment/verify-qr").query({ ref: "qr-ref-hidden" }), assignedSeller);
+    expect(visible.status).toBe(200);
+    expect(Object.keys(visible.body).sort()).toEqual(["cancelled", "isQRVerified", "items", "orderId", "paid"].sort());
+    expect(visible.body.items).toEqual([{ title: "QR Garment", quantity: 2 }]);
+    expect(visible.body.orderId).toBe(String(order._id));
+  });
+
   it("uses salePrice and ignores client price and userId", async () => {
     const { store, product, mapping } = await createCatalogFixture();
     const response = await authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(createOrderBody(
@@ -421,6 +515,57 @@ describe("orders, payments, and ownership", () => {
     expect([first.status, second.status].filter((status) => status === 201)).toHaveLength(1);
     expect([first.status, second.status].filter((status) => status === 409)).toHaveLength(1);
     expect((await StoreProduct.findById(mapping._id)).quantity).toBe(0);
+  });
+
+  it("allows only one Chapa checkout to reserve the last unit", async () => {
+    const { store, product, mapping } = await createCatalogFixture({ stock: 1 });
+    const buyerTwo = await createUser("buyer");
+    const payload = createOrderBody([{ productId: product._id, storeId: store._id }], { paymentMethod: "chapa" });
+    const [first, second] = await Promise.all([
+      authed(request(app).post("/api/shop/order/create").set(csrf), buyer).send(payload),
+      authed(request(app).post("/api/shop/order/create").set(csrf), buyerTwo).send(payload),
+    ]);
+    expect([first.status, second.status].filter((status) => status === 201)).toHaveLength(1);
+    expect([first.status, second.status].filter((status) => status === 409)).toHaveLength(1);
+    expect((await StoreProduct.findById(mapping._id)).quantity).toBe(0);
+  });
+
+  it("rolls back a failed multi-item release and safely retries it", async () => {
+    const first = await createCatalogFixture({ stock: 3 });
+    const second = await createCatalogFixture({ stock: 4 });
+    await StoreProduct.updateOne({ _id: first.mapping._id }, { $inc: { quantity: -1 } });
+    await StoreProduct.updateOne({ _id: second.mapping._id }, { $inc: { quantity: -1 } });
+    await Product.updateOne({ _id: first.product._id }, { soldCount: 1 });
+    await Product.updateOne({ _id: second.product._id }, { soldCount: 1 });
+    const order = await Order.create({
+      userId: buyer._id, paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "cancelled", stockReleased: false,
+      reservedStock: [
+        { storeProductId: first.mapping._id, productId: first.product._id, quantity: 1 },
+        { storeProductId: second.mapping._id, productId: second.product._id, quantity: 1 },
+      ],
+    });
+    const { releaseOrderStock } = await import("../helpers/order-stock.js");
+    const originalUpdate = StoreProduct.updateOne.bind(StoreProduct);
+    let updates = 0;
+    const spy = vi.spyOn(StoreProduct, "updateOne").mockImplementation(async (...args) => {
+      updates += 1;
+      if (updates === 2) throw new Error("simulated second-item failure");
+      return originalUpdate(...args);
+    });
+    try {
+      await expect(releaseOrderStock(order)).rejects.toThrow("simulated second-item failure");
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await StoreProduct.findById(first.mapping._id)).quantity).toBe(2);
+    expect((await StoreProduct.findById(second.mapping._id)).quantity).toBe(3);
+    expect((await Order.findById(order._id)).stockReleased).toBe(false);
+
+    await releaseOrderStock(order);
+    await releaseOrderStock(order);
+    expect((await StoreProduct.findById(first.mapping._id)).quantity).toBe(3);
+    expect((await StoreProduct.findById(second.mapping._id)).quantity).toBe(4);
+    expect((await Order.findById(order._id)).stockReleased).toBe(true);
   });
 
   it("creates one order per store for a multi-store cart", async () => {
@@ -481,6 +626,50 @@ describe("orders, payments, and ownership", () => {
   it("rejects a Chapa webhook with a bad signature", async () => {
     const response = await request(app).post("/api/payment/webhook").set("Content-Type", "application/json").set("x-chapa-signature", "bad-signature").send(JSON.stringify({ tx_ref: "bad" }));
     expect(response.status).toBe(401);
+  });
+
+  it("acknowledges a signed webhook with an underpaid amount without settling it", async () => {
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 10, tx_ref: "signed-underpaid", paymentMethod: "chapa", paymentStatus: "pending", orderStatus: "pending" });
+    const axios = (await import("axios")).default;
+    const spy = vi.spyOn(axios, "get").mockResolvedValue({ data: { status: "success", data: { status: "success", amount: 9.99, currency: "ETB" } } });
+    const rawBody = JSON.stringify({ tx_ref: order.tx_ref });
+    const signature = crypto.createHmac("sha256", process.env.CHAPA_WEBHOOK_SECRET).update(rawBody).digest("hex");
+    try {
+      const response = await request(app).post("/api/payment/webhook").set("Content-Type", "application/json").set("x-chapa-signature", signature).send(rawBody);
+      expect(response.status).toBe(200);
+      expect((await Order.findById(order._id)).paymentStatus).toBe("pending");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("queues refunds idempotently and completes one only once", async () => {
+    const accountant = await createUser("accountant");
+    const order = await Order.create({ userId: buyer._id, orderItems: [], totalAmount: 23.45, tx_ref: "manual-refund", paymentMethod: "chapa", paymentStatus: "paid", orderStatus: "cancelled", needsRefund: true, stockReleased: true, cancelReason: "cancelled after payment" });
+    const { upsertRefundForOrder } = await import("../helpers/refunds.js");
+    await upsertRefundForOrder(order, order.cancelReason);
+    await upsertRefundForOrder(order, order.cancelReason);
+    expect(await Refund.countDocuments({ order: order._id })).toBe(1);
+
+    const due = await authed(request(app).get("/api/accountant/refunds?status=due&page=1&limit=5"), accountant);
+    expect(due.status).toBe(200);
+    expect(due.body.total).toBe(1);
+    expect(due.body.data[0].amount).toBe(2345);
+    expect(due.body.data[0].txRef).toBe("manual-refund");
+    const stats = await authed(request(app).get("/api/accountant/stats"), accountant);
+    expect(stats.body.stats.refundsDue).toBe(1);
+    expect(stats.body.stats.totalRevenue).toBe(0);
+
+    const complete = () => authed(request(app).post(`/api/accountant/refunds/${due.body.data[0]._id}/complete`).set(csrf), accountant).send({ providerReference: "CHAPA-REFUND-001", note: "Refund submitted in dashboard" });
+    expect((await complete()).status).toBe(200);
+    expect((await complete()).status).toBe(409);
+    const refund = await Refund.findOne({ order: order._id });
+    const updatedOrder = await Order.findById(order._id);
+    expect(refund.status).toBe("refunded");
+    expect(refund.providerReference).toBe("CHAPA-REFUND-001");
+    expect(String(refund.refundedBy)).toBe(String(accountant._id));
+    expect(updatedOrder.needsRefund).toBe(false);
+    expect(updatedOrder.paymentStatus).toBe("refunded");
   });
 
   it("does not let a user read another user's order", async () => {

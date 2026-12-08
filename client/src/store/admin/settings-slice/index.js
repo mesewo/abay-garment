@@ -1,4 +1,5 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -8,7 +9,7 @@ const initialState = {
 };
 
 // Async thunk to fetch all settings
-export const fetchSettings = createAsyncThunk("settings/fetchSettings", async (_, { rejectWithValue }) => {
+export const fetchSettings = createAppAsyncThunk("settings/fetchSettings", async (_, { rejectWithValue }) => {
   try {
     const response = await axios.get("/api/admin/settings");
     return response.data.data;
@@ -18,7 +19,7 @@ export const fetchSettings = createAsyncThunk("settings/fetchSettings", async (_
 });
 
 // Async thunk to add a new setting
-export const addSetting = createAsyncThunk("settings/addSetting", async (newSetting, { rejectWithValue }) => {
+export const addSetting = createAppAsyncThunk("settings/addSetting", async (newSetting, { rejectWithValue }) => {
   try {
     const response = await axios.post("/api/admin/settings/add", newSetting);
     return response.data.data;
@@ -28,7 +29,7 @@ export const addSetting = createAsyncThunk("settings/addSetting", async (newSett
 });
 
 // Async thunk to update a setting
-export const updateSetting = createAsyncThunk("settings/updateSetting", async ({ id, key, value }, { rejectWithValue }) => {
+export const updateSetting = createAppAsyncThunk("settings/updateSetting", async ({ id, key, value }, { rejectWithValue }) => {
   try {
     const response = await axios.put(`/api/admin/settings/update/${id}`, { key, value });
     return response.data.data;
@@ -38,7 +39,7 @@ export const updateSetting = createAsyncThunk("settings/updateSetting", async ({
 });
 
 // Async thunk to delete a setting
-export const deleteSetting = createAsyncThunk("settings/deleteSetting", async (id, { rejectWithValue }) => {
+export const deleteSetting = createAppAsyncThunk("settings/deleteSetting", async (id, { rejectWithValue }) => {
   try {
     await axios.delete(`/api/admin/settings/delete/${id}`);
     return id;
@@ -47,7 +48,7 @@ export const deleteSetting = createAsyncThunk("settings/deleteSetting", async (i
   }
 });
 
-export const updateAdminUsername = createAsyncThunk(
+export const updateAdminUsername = createAppAsyncThunk(
   "settings/updateAdminUsername",
   async ({ newUsername }, { rejectWithValue }) => {
     try {
@@ -59,7 +60,7 @@ export const updateAdminUsername = createAsyncThunk(
   }
 );
 
-export const updateAdminPassword = createAsyncThunk(
+export const updateAdminPassword = createAppAsyncThunk(
   "settings/updateAdminPassword",
   async ({ currentPassword, newPassword }, { rejectWithValue }) => {
     try {
@@ -90,7 +91,7 @@ const settingsSlice = createSlice({
       })
       .addCase(fetchSettings.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(addSetting.fulfilled, (state, action) => {
         state.settings.push(action.payload);

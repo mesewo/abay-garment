@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchAccountantTransactions } from "@/store/admin/accountant-slice";
+import { fetchAccountantTransactions, fetchAccountantStats } from "@/store/admin/accountant-slice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -20,10 +20,11 @@ const monthKey = (value) => {
 
 export default function AccountantReports() {
   const dispatch = useDispatch();
-  const { transactions, loading, error } = useSelector((state) => state.accountant);
+  const { transactions, loading, error, stats } = useSelector((state) => state.accountant);
 
   useEffect(() => {
     dispatch(fetchAccountantTransactions());
+    dispatch(fetchAccountantStats());
   }, [dispatch]);
 
   const report = useMemo(() => {
@@ -75,7 +76,7 @@ export default function AccountantReports() {
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(report.revenue)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(stats.totalRevenue)}</div>
           </CardContent>
         </Card>
         <Card>

@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAppAsyncThunk } from "@/lib/create-app-async-thunk";
+import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const initialState = {
@@ -8,21 +9,22 @@ const initialState = {
   orderIds: [],
   orderList: [],
   orderDetails: null,
+  error: null,
 };
 
-export const createNewOrder = createAsyncThunk(
+export const createNewOrder = createAppAsyncThunk(
   "order/createNewOrder",
   async (orderData, { rejectWithValue }) => {
     try {
       const response = await axios.post("/api/shop/order/create", orderData);
       return response.data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || err.message);
+      return rejectWithValue({ message: err.response?.data?.message || err.message, status: err.response?.status || 0 });
     }
   }
 );
 
-export const getAllOrdersByUserId = createAsyncThunk(
+export const getAllOrdersByUserId = createAppAsyncThunk(
   "/order/getAllOrdersByUserId",
   async (userId) => {
     const response = await axios.get(
@@ -33,7 +35,7 @@ export const getAllOrdersByUserId = createAsyncThunk(
   }
 );
 
-export const getOrderDetails = createAsyncThunk(
+export const getOrderDetails = createAppAsyncThunk(
   "/order/getOrderDetails",
   async (id) => {
     const response = await axios.get(
@@ -64,11 +66,9 @@ const shoppingOrderSlice = createSlice({
         state.orderId = state.orderIds[0] || null;
         sessionStorage.setItem("currentOrderIds", JSON.stringify(state.orderIds));
       })
-      .addCase(createNewOrder.rejected, (state) => {
+      .addCase(createNewOrder.rejected, (state, action) => {
         state.isLoading = false;
-        state.approvalURL = null;
-        state.orderId = null;
-        state.orderIds = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(getAllOrdersByUserId.pending, (state) => {
         state.isLoading = true;
@@ -77,9 +77,9 @@ const shoppingOrderSlice = createSlice({
         state.isLoading = false;
         state.orderList = action.payload.data;
       })
-      .addCase(getAllOrdersByUserId.rejected, (state) => {
+      .addCase(getAllOrdersByUserId.rejected, (state, action) => {
         state.isLoading = false;
-        state.orderList = [];
+        state.error = action.payload?.message || action.error?.message || null;
       })
       .addCase(getOrderDetails.pending, (state) => {
         state.isLoading = true;
@@ -88,9 +88,9 @@ const shoppingOrderSlice = createSlice({
         state.isLoading = false;
         state.orderDetails = action.payload.data;
       })
-      .addCase(getOrderDetails.rejected, (state) => {
+      .addCase(getOrderDetails.rejected, (state, action) => {
         state.isLoading = false;
-        state.orderDetails = null;
+        state.error = action.payload?.message || action.error?.message || null;
       });
   },
 });

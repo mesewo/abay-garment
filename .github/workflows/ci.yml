@@ -7,31 +7,39 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-22.04
-    services:
-      mongodb:
-        image: mongo:7.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: |
             server/package-lock.json
             client/package-lock.json
       - name: Install server dependencies
         run: npm ci --prefix server
+      - name: Start MongoDB replica set
+        run: |
+          docker run --detach --name mongodb --publish 27017:27017 mongo:7.0 --replSet rs0 --bind_ip_all
+          for attempt in {1..30}; do
+            if docker exec mongodb mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep -q 1; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec mongodb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in {1..30}; do
+            if docker exec mongodb mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MongoDB replica set did not become primary" >&2
+          exit 1
       - name: Run server tests
         run: npm test --prefix server
         env:
-          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/abay_garment_test
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/abay_garment_test?replicaSet=rs0&directConnection=true
       - name: Install client dependencies
         run: npm ci --prefix client
       - name: Lint client
