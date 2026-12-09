@@ -6,13 +6,21 @@ import axios from "axios";
 // Seller actions
 export const requestProduct = createAppAsyncThunk(
   "productRequest/requestProduct",
-  async (payload) => {
-    const res = await axios.post(
-      `/api/product-requests/request`,
-      payload,
-      { withCredentials: true }
-    );
-    return res.data;
+  async (payload, { rejectWithValue }) => {
+    try {
+      const res = await axios.post(
+        `/api/product-requests/request`,
+        payload,
+        { withCredentials: true }
+      );
+      return res.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to send product request."
+      );
+    }
   }
 );
 

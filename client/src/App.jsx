@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // Redux
 import { checkAuth } from "./store/auth-slice";
+import DarkModeToggle from "./components/shopping-view/DarkModeToggle";
 
 // Auth pages
 const AuthLogin = lazy(() => import("./pages/auth/login"));
@@ -125,6 +126,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
+      {isAuthenticated && user && <DarkModeToggle />}
       <Routes>
         {/* Root route: show landing page for unauth, redirect for roles */}
         <Route

@@ -25,6 +25,7 @@ export default function SellerProductRequest() {
   const [requestQty, setRequestQty] = useState("");
   const [stores, setStores] = useState([]);
   const [selectedStoreId, setSelectedStoreId] = useState("");
+  const [storeLoadError, setStoreLoadError] = useState("");
   const { toast } = useToast();
 
   // Accordion state
@@ -54,12 +55,21 @@ export default function SellerProductRequest() {
   }, [dispatch]);
 
   useEffect(() => {
-    axios.get("/api/seller/stores").then(res => {
-      if (res.data && res.data.store) {
-        setStores([res.data.store]);
-        setSelectedStoreId(res.data.store._id);
-      }
-    });
+    axios
+      .get("/api/seller/stores")
+      .then((res) => {
+        if (res.data?.store) {
+          setStores([res.data.store]);
+          setSelectedStoreId(res.data.store._id);
+          setStoreLoadError("");
+        }
+      })
+      .catch((error) => {
+        setStoreLoadError(
+          error.response?.data?.message ||
+            "Unable to load your assigned store."
+        );
+      });
   }, []);
 
   // Fetch factory products for the dialog
@@ -69,6 +79,17 @@ export default function SellerProductRequest() {
   };
 
   const handleRequest = async (productId) => {
+    if (!selectedStoreId) {
+      toast({
+        title: "Store assignment required",
+        description:
+          storeLoadError ||
+          "Your seller account needs an assigned store before requesting stock.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const quantity = parseInt(quantities[productId]) || 0;
     const product = products.find(p => p._id === productId);
     if (!quantity || quantity < 1) return;
@@ -86,8 +107,8 @@ export default function SellerProductRequest() {
 
     if (result.type.endsWith("/rejected")) {
       const message =
+        result?.payload ||
         result?.error?.message ||
-        result?.payload?.message ||
         "Failed to send request.";
       toast({
         title: "Request failed",
@@ -107,6 +128,16 @@ export default function SellerProductRequest() {
 
   // Handle dialog request
   const handleDialogRequest = async () => {
+    if (!selectedStoreId) {
+      toast({
+        title: "Store assignment required",
+        description:
+          storeLoadError ||
+          "Your seller account needs an assigned store before requesting stock.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!selectedProduct || !requestQty || parseInt(requestQty) < 1) return;
     const product = factoryProducts.find(p => p._id === selectedProduct);
     if (parseInt(requestQty) > product.totalStock) {
@@ -125,7 +156,10 @@ export default function SellerProductRequest() {
     }));
 
     if (result.type.endsWith("/rejected")) {
-      const message = result?.error?.message || result?.payload?.message || "Failed to send request.";
+      const message =
+        result?.payload ||
+        result?.error?.message ||
+        "Failed to send request.";
       toast({
         title: "Request failed",
         description: message,
@@ -293,6 +327,16 @@ export default function SellerProductRequest() {
               </Button>
               <Button
                 onClick={async () => {
+                  if (!selectedStoreId) {
+                    toast({
+                      title: "Store assignment required",
+                      description:
+                        storeLoadError ||
+                        "Your seller account needs an assigned store before requesting stock.",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
                   // Collect all products with quantity > 0
                   const requests = Object.entries(quantities)
                     .filter(([id, qty]) => parseInt(qty) > 0)
@@ -313,7 +357,9 @@ export default function SellerProductRequest() {
                   try {
                     // Send all requests in parallel (or you can send as a batch API if you have one)
                     await Promise.all(
-                      requests.map(req => dispatch(requestProduct(req)))
+                      requests.map((req) =>
+                        dispatch(requestProduct(req)).unwrap()
+                      )
                     );
                     toast({
                       title: "Requests sent",
@@ -325,7 +371,9 @@ export default function SellerProductRequest() {
                   } catch (err) {
                     toast({
                       title: "Request failed",
-                      description: "Failed to send one or more requests.",
+                      description:
+                        (typeof err === "string" ? err : err?.message) ||
+                        "Failed to send one or more requests.",
                       variant: "destructive",
                     });
                   }
@@ -339,6 +387,9 @@ export default function SellerProductRequest() {
           </DialogContent>
         </Dialog>
       </div>
+      {storeLoadError && (
+        <p className="mb-4 text-sm text-destructive">{storeLoadError}</p>
+      )}
 
       {/* Time Filter Row */}
       <div className="flex flex-wrap gap-2 px-4 pb-4 w-full">

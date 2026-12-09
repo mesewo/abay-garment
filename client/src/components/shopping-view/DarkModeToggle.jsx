@@ -20,7 +20,7 @@ export default function DarkModeToggle() {
   return (
     <button
       onClick={() => setDark((d) => !d)}
-      className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-blue-200 dark:hover:bg-blue-800 transition"
+      className="fixed bottom-4 right-4 z-[60] rounded-full border border-border bg-background p-2 text-foreground shadow-lg transition hover:bg-accent"
       aria-label="Toggle dark mode"
       aria-pressed={dark}
     >

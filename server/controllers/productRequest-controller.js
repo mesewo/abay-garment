@@ -3,6 +3,8 @@ import crypto from "crypto";
 import Product from "../models/Product.js";
 import StoreProduct from "../models/StoreProduct.js";
 import ProductRequest from "../models/ProductRequest.js";
+import Store from "../models/Store.js";
+import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import Order from "../models/Order.js";
 import BulkCart from "../models/BulkCart.js";
@@ -37,7 +39,8 @@ async function notifyFactmanIfLowOrOutOfStock(product) {
 
 // Seller or buyer makes a stock/product request
 export const requestProduct = async (req, res) => {
-  const { productId, storeId, isBulk, addressInfo } = req.body;
+  const { productId, isBulk, addressInfo } = req.body;
+  let { storeId } = req.body;
   const quantity = Number(req.body.quantity);
   const sellerId = req.user.id;
   const requestedBy = req.user.id;
@@ -69,11 +72,28 @@ export const requestProduct = async (req, res) => {
     };
 
     if (req.user.role === "seller") {
-      if (!storeId) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Store ID is required for sellers." });
+      const seller = await User.findById(req.user.id).select("store");
+      const assignedStore = seller?.store
+        ? await Store.findById(seller.store).select("_id")
+        : null;
+      const store = assignedStore || await Store.findOne({
+        assignedSellers: req.user.id,
+      }).select("_id");
+
+      if (!store) {
+        return res.status(400).json({
+          success: false,
+          message: "No store is assigned to your seller account. Contact a store keeper before requesting stock.",
+        });
       }
+      if (storeId && String(storeId) !== String(store._id)) {
+        return res.status(403).json({
+          success: false,
+          message: "You can only request stock for your assigned store.",
+        });
+      }
+
+      storeId = store._id;
       requestData.store = storeId;
       requestData.seller = req.user.id;
     }
@@ -241,7 +261,7 @@ export const getAllRequests = async (req, res) => {
       .populate("product")
       .populate("seller", "userName email")
       .populate("store")
-      .populate("requestedBy", "userName email"), ProductRequest.countDocuments({})]);
+      .populate("requestedBy", "userName email role"), ProductRequest.countDocuments({})]);
     res.json({ success: true, requests, page, limit, total });
   } catch (err) {
     res.status(500).json({ success: false, message: "Server error" });

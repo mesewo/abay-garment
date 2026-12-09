@@ -13,6 +13,20 @@ const handleError = (res, error, message = 'An error occurred') => {
   });
 };
 
+const handleProductWriteError = (res, error, message) => {
+  if (error?.name === "ValidationError" || error?.name === "CastError") {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+  return handleError(res, error, message);
+};
+
+const isNonNegativeNumber = (value) =>
+  value !== undefined &&
+  value !== null &&
+  value !== "" &&
+  Number.isFinite(Number(value)) &&
+  Number(value) >= 0;
+
 // Handle image upload to Cloudinary
 const handleImageUpload = async (req, res) => {
   try {
@@ -57,15 +71,36 @@ const addProduct = async (req, res) => {
       });
     }
 
+    if (!isNonNegativeNumber(price) || !isNonNegativeNumber(totalStock)) {
+      return res.status(400).json({
+        success: false,
+        message: "Price and total stock must be zero or greater.",
+      });
+    }
+
+    const hasSalePrice = salePrice !== undefined && salePrice !== null && salePrice !== "";
+    if (hasSalePrice && !isNonNegativeNumber(salePrice)) {
+      return res.status(400).json({
+        success: false,
+        message: "Sale price must be zero or greater.",
+      });
+    }
+    if (hasSalePrice && Number(salePrice) >= Number(price)) {
+      return res.status(400).json({
+        success: false,
+        message: "Sale price must be less than the regular price.",
+      });
+    }
+
     const newlyCreatedProduct = new Product({
       image,
       title,
       description,
       category,
       brand,
-      price,
-      salePrice,
-      totalStock,
+      price: Number(price),
+      salePrice: hasSalePrice ? Number(salePrice) : undefined,
+      totalStock: Number(totalStock),
       averageReview,
     });
 
@@ -75,7 +110,7 @@ const addProduct = async (req, res) => {
       data: newlyCreatedProduct,
     });
   } catch (error) {
-    handleError(res, error, 'Error adding product');
+    handleProductWriteError(res, error, 'Error adding product');
   }
 };
 
@@ -123,15 +158,48 @@ const editProduct = async (req, res) => {
       });
     }
 
-    
+    const nextPrice = price === undefined ? findProduct.price : price;
+    const nextSalePrice = salePrice === undefined
+      ? findProduct.salePrice
+      : salePrice === "" || salePrice === null
+        ? undefined
+        : salePrice;
+    const nextTotalStock = totalStock === undefined
+      ? findProduct.totalStock
+      : totalStock;
+
+    if (!isNonNegativeNumber(nextPrice) || !isNonNegativeNumber(nextTotalStock)) {
+      return res.status(400).json({
+        success: false,
+        message: "Price and total stock must be zero or greater.",
+      });
+    }
+    if (nextSalePrice !== undefined && !isNonNegativeNumber(nextSalePrice)) {
+      return res.status(400).json({
+        success: false,
+        message: "Sale price must be zero or greater.",
+      });
+    }
+    if (
+      nextSalePrice !== undefined &&
+      Number(nextSalePrice) >= Number(nextPrice)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Sale price must be less than the regular price.",
+      });
+    }
+
     // Update product fields
     findProduct.title = title || findProduct.title;
     findProduct.description = description || findProduct.description;
     findProduct.category = category || findProduct.category;
     findProduct.brand = brand || findProduct.brand;
-    findProduct.price = price === undefined ? findProduct.price : price;
-    findProduct.salePrice = salePrice === undefined ? findProduct.salePrice : salePrice;
-    findProduct.totalStock = totalStock || findProduct.totalStock;
+    findProduct.price = Number(nextPrice);
+    findProduct.salePrice = nextSalePrice === undefined
+      ? undefined
+      : Number(nextSalePrice);
+    findProduct.totalStock = Number(nextTotalStock);
     findProduct.image = image || findProduct.image;
     findProduct.averageReview = averageReview || findProduct.averageReview;
     
@@ -141,7 +209,7 @@ const editProduct = async (req, res) => {
       data: findProduct,
     });
   } catch (error) {
-    handleError(res, error, 'Error editing product');
+    handleProductWriteError(res, error, 'Error editing product');
   }
 };
 

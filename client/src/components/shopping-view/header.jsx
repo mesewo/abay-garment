@@ -25,7 +25,6 @@ import UserCartWrapper from "./cart-wrapper";
 import { useEffect, useState } from "react";
 import { fetchCartItems } from "@/store/shop/cart-slice";
 import { Label } from "../ui/label";
-import DarkModeToggle from "./DarkModeToggle";
 import { useToast } from "../ui/use-toast";
 
 function MenuItems() {
@@ -87,9 +86,13 @@ function HeaderRightContent() {
   useEffect(() => {
     if (user?.id) {
       dispatch(fetchCartItems(user.id)).then((result) => {
-        if (result.meta.requestStatus === "rejected") {
+        if (
+          result.meta.requestStatus === "rejected" &&
+          result.payload?.status !== 404
+        ) {
           toast({
-            title: result.payload?.message || "Could not refresh your cart",
+            title: "Could not refresh your cart",
+            description: result.payload?.message,
             variant: "destructive",
           });
         }
@@ -198,7 +201,6 @@ function HeaderRightContent() {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <DarkModeToggle />
     </div>
   );
 }

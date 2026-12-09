@@ -779,3 +779,86 @@ describe("store and seller product mass assignment", () => {
     expect(String(mapping.seller)).toBe(String(seller._id));
   });
 });
+
+describe("product form validation and request ownership", () => {
+  it("allows an empty optional sale price and explains invalid sale prices", async () => {
+    const factman = await createUser("factman");
+    const productBody = {
+      image: "https://example.test/garment.png",
+      title: "Factory garment",
+      description: "Test description",
+      category: "men",
+      brand: "ABAY",
+      price: 100,
+      totalStock: 10,
+    };
+
+    const invalid = await authed(
+      request(app).post("/api/factman/products/add").set(csrf),
+      factman
+    ).send({ ...productBody, salePrice: 120 });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.message).toBe(
+      "Sale price must be less than the regular price."
+    );
+
+    const optional = await authed(
+      request(app).post("/api/factman/products/add").set(csrf),
+      factman
+    ).send({ ...productBody, salePrice: "" });
+    expect(optional.status).toBe(201);
+    expect(optional.body.data.salePrice).toBeUndefined();
+  });
+
+  it("uses a seller's assigned store when their user record has no store reference", async () => {
+    const seller = await createUser("seller");
+    const store = await Store.create({
+      name: "Assigned Store",
+      assignedSellers: [seller._id],
+    });
+    const product = await Product.create({
+      title: "Requested garment",
+      description: "Test description",
+      image: "https://example.test/garment.png",
+      category: "men",
+      price: 100,
+      totalStock: 10,
+    });
+
+    const response = await authed(
+      request(app).post("/api/product-requests/request").set(csrf),
+      seller
+    ).send({ productId: String(product._id), quantity: 2 });
+
+    expect(response.status).toBe(201);
+    expect(String(response.body.request.store)).toBe(String(store._id));
+    expect(String(response.body.request.seller)).toBe(String(seller._id));
+  });
+
+  it("includes buyer roles so bulk requests are grouped separately from seller requests", async () => {
+    const storeKeeper = await createUser("store_keeper");
+    const product = await Product.create({
+      title: "Bulk garment",
+      description: "Test description",
+      image: "https://example.test/garment.png",
+      category: "men",
+      price: 100,
+      totalStock: 10,
+    });
+    await ProductRequest.create({
+      product: product._id,
+      quantity: 10,
+      isBulk: true,
+      requestedBy: buyer._id,
+    });
+
+    const response = await authed(
+      request(app).get("/api/product-requests?page=1&limit=20"),
+      storeKeeper
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.requests[0].isBulk).toBe(true);
+    expect(response.body.requests[0].requestedBy.role).toBe("buyer");
+  });
+});

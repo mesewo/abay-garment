@@ -114,15 +114,29 @@ function FactmanProducts() {
   function handleProductFormSubmit(event) {
     event.preventDefault();
     
-    // Validate numeric fields
-    const isPriceValid = Number(productFormData.price) >= 0;
-    const isSalePriceValid = productFormData.salePrice === "" || Number(productFormData.salePrice) >= 0;
-    const isStockValid = Number(productFormData.totalStock) >= 0;
+    const price = Number(productFormData.price);
+    const salePrice = productFormData.salePrice === ""
+      ? null
+      : Number(productFormData.salePrice);
+    const totalStock = Number(productFormData.totalStock);
+    const isPriceValid = Number.isFinite(price) && price >= 0;
+    const isSalePriceValid =
+      salePrice === null || (Number.isFinite(salePrice) && salePrice >= 0);
+    const isStockValid = Number.isFinite(totalStock) && totalStock >= 0;
     
     if (!isPriceValid || !isSalePriceValid || !isStockValid) {
       toast({
         title: "Invalid input",
-        description: "Price, Sale Price, and Total Stock must be positive numbers.",
+        description: "Price, sale price, and total stock must be zero or greater.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (salePrice !== null && salePrice >= price) {
+      toast({
+        title: "Invalid sale price",
+        description: "Sale price must be less than the regular price.",
         variant: "destructive",
       });
       return;
@@ -152,6 +166,16 @@ function FactmanProducts() {
         }
         
         setCurrentlyEditingProductId(null);
+      } else {
+        toast({
+          title: "Unable to save product",
+          description:
+            data?.payload?.message ||
+            (typeof data?.payload === "string" ? data.payload : null) ||
+            data?.error?.message ||
+            "Please check the product details and try again.",
+          variant: "destructive",
+        });
       }
     });
   }
@@ -173,13 +197,21 @@ function FactmanProducts() {
 
   function isProductFormValid() {
     const requiredFieldsValid = Object.keys(productFormData)
-      .filter(field => field !== "averageReview")
+      .filter(field => field !== "averageReview" && field !== "salePrice")
       .every(field => productFormData[field] !== "");
       
+    const price = Number(productFormData.price);
+    const salePrice = productFormData.salePrice === ""
+      ? null
+      : Number(productFormData.salePrice);
+    const totalStock = Number(productFormData.totalStock);
     const numericFieldsValid = 
-      Number(productFormData.price) >= 0 &&
-      (productFormData.salePrice === "" || Number(productFormData.salePrice) >= 0) &&
-      Number(productFormData.totalStock) >= 0;
+      Number.isFinite(price) &&
+      price >= 0 &&
+      (salePrice === null ||
+        (Number.isFinite(salePrice) && salePrice >= 0)) &&
+      Number.isFinite(totalStock) &&
+      totalStock >= 0;
     
     return requiredFieldsValid && numericFieldsValid;
   }

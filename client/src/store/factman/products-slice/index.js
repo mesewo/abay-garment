@@ -11,18 +11,23 @@ const initialState = {
 
 export const addNewProduct = createAppAsyncThunk(
   "/products/addnewproduct",
-  async (formData) => {
-    const result = await axios.post(
-      `/api/factman/products/add`,
-      formData,
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    return result?.data;
+  async (formData, { rejectWithValue }) => {
+    try {
+      const result = await axios.post(
+        `/api/factman/products/add`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      return result?.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Unable to add product."
+      );
+    }
   }
 );
 
@@ -39,18 +44,23 @@ export const fetchAllProducts = createAppAsyncThunk(
 
 export const editProduct = createAppAsyncThunk(
   "/products/editProduct",
-  async ({ id, formData }) => {
-    const result = await axios.put(
-      `/api/factman/products/edit/${id}`,
-      formData,
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    return result?.data;
+  async ({ id, formData }, { rejectWithValue }) => {
+    try {
+      const result = await axios.put(
+        `/api/factman/products/edit/${id}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      return result?.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Unable to update product."
+      );
+    }
   }
 );
 
