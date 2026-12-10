@@ -1,5 +1,57 @@
+import nodemailer from "nodemailer";
+
+let transporter;
+
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+
+const usesBrevo = () => Boolean(process.env.BREVO_API_KEY);
+
 const isConfigured = () =>
-  Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_FROM);
+  usesBrevo() || Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+
+const parseSender = (value) => {
+  const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(value || "");
+  if (match) {
+    const name = match[1].replace(/^"|"$/g, "");
+    return { ...(name ? { name } : {}), email: match[2].trim() };
+  }
+  return { email: (value || "").trim() };
+};
+
+const sendWithBrevo = async ({ to, subject, html }) => {
+  const sender = parseSender(process.env.EMAIL_FROM || process.env.EMAIL_USER);
+  if (!sender.email) {
+    throw new Error("EMAIL_FROM must be a sender verified in Brevo");
+  }
+
+  const response = await fetch(BREVO_URL, {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({ sender, to: [{ email: to }], subject, htmlContent: html }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) {
+    throw new Error(`Brevo API error ${response.status}`);
+  }
+  return response.json();
+};
+
+const getTransporter = () => {
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      service: process.env.EMAIL_SERVICE || "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+  }
+  return transporter;
+};
 
 /**
  * Sends an email. When email credentials are not configured we only log
@@ -14,25 +66,14 @@ export const sendMail = async ({ to, subject, html }) => {
     return { accepted: [] };
   }
 
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      "api-key": process.env.BREVO_API_KEY,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      sender: { email: process.env.EMAIL_FROM },
-      to: [{ email: to }],
-      subject,
-      htmlContent: html,
-    }),
+  if (usesBrevo()) return sendWithBrevo({ to, subject, html });
+
+  return getTransporter().sendMail({
+    to,
+    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+    subject,
+    html,
   });
-
-  if (!response.ok) {
-    throw new Error(`Email provider request failed (${response.status})`);
-  }
-
-  return response.json();
 };
 
 export const sendOtpEmail = (to, otp) =>
