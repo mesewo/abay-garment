@@ -1,22 +1,5 @@
-import nodemailer from "nodemailer";
-
-let transporter;
-
 const isConfigured = () =>
-  Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
-
-const getTransporter = () => {
-  if (!transporter) {
-    transporter = nodemailer.createTransport({
-      service: process.env.EMAIL_SERVICE || "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-  }
-  return transporter;
-};
+  Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_FROM);
 
 /**
  * Sends an email. When email credentials are not configured we only log
@@ -31,12 +14,25 @@ export const sendMail = async ({ to, subject, html }) => {
     return { accepted: [] };
   }
 
-  return getTransporter().sendMail({
-    to,
-    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-    subject,
-    html,
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { email: process.env.EMAIL_FROM },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+    }),
   });
+
+  if (!response.ok) {
+    throw new Error(`Email provider request failed (${response.status})`);
+  }
+
+  return response.json();
 };
 
 export const sendOtpEmail = (to, otp) =>

@@ -100,7 +100,7 @@ abay-garment/
 
 - Node.js 22.12+
 - MongoDB (Atlas or local MongoDB configured as a single-node replica set)
-- Optional: Cloudinary, Chapa, Google OAuth, SMTP credentials
+- Optional: Cloudinary, Chapa, Google OAuth, Brevo email API credentials
 
 Stock reservation, release, and refund completion use MongoDB transactions. For local
 development, start `mongod` with `--replSet rs0`, then initialize the replica set once with
@@ -154,7 +154,7 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 
 3. Log in again. The admin can create other staff accounts from **Admin → Users**, including accountants.
 
-> In development, if `EMAIL_USER` / `EMAIL_PASS` are not set, the OTP is printed to the server console instead of being emailed.
+> In development, if `BREVO_API_KEY` / `EMAIL_FROM` are not set, the OTP is previewed in the server console instead of being emailed.
 
 ---
 
@@ -178,7 +178,7 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 | `CHAPA_SECRET_KEY` | no | Chapa payment API |
 | `CHAPA_WEBHOOK_SECRET` | no | Chapa webhook signature secret; falls back to `CHAPA_SECRET_KEY` when unset |
 | `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | no | Image uploads |
-| `EMAIL_SERVICE` / `EMAIL_USER` / `EMAIL_PASS` / `EMAIL_FROM` | no | OTP and reset emails |
+| `BREVO_API_KEY` / `EMAIL_FROM` | no | Brevo HTTPS API credentials for OTP and reset emails; `EMAIL_FROM` must be a sender verified in Brevo |
 
 ### Client
 
@@ -196,7 +196,7 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 1. Create a **Web Service** from the repository.
 2. Root directory: `server`; build: `npm install`; start: `npm start`.
 3. Health check path: `/api/health`.
-4. Add the environment variables above. Set `NODE_ENV=production`, `CLIENT_URL=https://your-app.vercel.app`, `API_PUBLIC_URL=https://your-api.onrender.com`, and a strong `JWT_SECRET`. Both public URLs are required for production startup and cookie policy.
+4. Add the environment variables above. Set `NODE_ENV=production`, `CLIENT_URL=https://your-app.vercel.app`, `API_PUBLIC_URL=https://your-api.onrender.com`, a strong `JWT_SECRET`, `BREVO_API_KEY`, and a Brevo-verified `EMAIL_FROM`. Use a MongoDB Atlas connection string for `MONGODB_URI`, retaining `retryWrites=true&w=majority`; the stock and refund transactions require a replica set. Both public URLs are required for production startup and cookie policy. Brevo's HTTPS API works on Render's free plan, which blocks outbound SMTP.
 5. Optional: use the included [`render.yaml`](./render.yaml) blueprint.
 
 ### Vercel (Client)

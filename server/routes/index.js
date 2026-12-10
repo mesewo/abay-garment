@@ -64,14 +64,14 @@ export const mountWebhookRoute = (app, webhookLimiter) => {
   );
 };
 
-export const mountApiRoutes = (app, { authLimiter, paymentLimiter }) => {
+export const mountApiRoutes = (app, { authLimiter, paymentLimiter, contactLimiter }) => {
   // Public routes
   app.use("/api/auth", authLimiter, authRouter);
   app.use("/api/shop/products", shopProductsRouter);
   app.use("/api/shop/search", shopSearchRouter);
   app.use("/api/shop/stores", shopStoreRouter);
   app.use("/api/shop/feedback", shopFeedbackRouter);
-  app.use("/api/shop/contact", shopContactRouter);
+  app.use("/api/shop/contact", contactLimiter, shopContactRouter);
   app.use("/api/common/feature", commonFeatureRouter);
 
   // Authenticated shoppers

@@ -76,6 +76,15 @@ const paymentLimiter = rateLimit({
   message: { success: false, message: "Too many payment attempts. Please try again later." },
 });
 
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method !== "POST",
+  message: { success: false, message: "Too many contact submissions. Please try again later." },
+});
+
 const webhookLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
@@ -105,7 +114,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-mountApiRoutes(app, { authLimiter, paymentLimiter });
+mountApiRoutes(app, { authLimiter, paymentLimiter, contactLimiter });
 
 app.use("/api", (req, res) =>
   res.status(404).json({ success: false, message: "Endpoint not found" })

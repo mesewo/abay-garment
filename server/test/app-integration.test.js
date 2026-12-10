@@ -785,6 +785,24 @@ describe("store and seller product mass assignment", () => {
 });
 
 describe("contact messages, store coordinates, and wishlist", () => {
+  it("limits public contact submissions to five per IP in fifteen minutes", async () => {
+    const statuses = [];
+    for (let index = 0; index < 6; index += 1) {
+      const response = await request(app)
+        .post("/api/shop/contact")
+        .set({ ...csrf, "X-Forwarded-For": "192.0.2.10" })
+        .send({
+          name: "Customer",
+          email: "invalid",
+          subject: `Question ${index}`,
+          message: "A question.",
+        });
+      statuses.push(response.status);
+    }
+
+    expect(statuses).toEqual([400, 400, 400, 400, 400, 429]);
+  });
+
   it("delivers contact submissions to admin and factory manager inboxes only", async () => {
     const submission = await request(app).post("/api/shop/contact").set(csrf).send({
       name: "Customer",
