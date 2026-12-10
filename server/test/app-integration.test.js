@@ -137,13 +137,19 @@ describe("app health and route guards", () => {
   it("reports 503 until MongoDB is connected and 200 when ready", async () => {
     await mongoose.disconnect();
     const unavailable = await request(app).get("/api/health");
+    const unavailableHealthz = await request(app).get("/healthz");
     expect(unavailable.status).toBe(503);
+    expect(unavailableHealthz.status).toBe(503);
+    expect(unavailableHealthz.body).toMatchObject({ success: false, status: "unavailable" });
     expect(unavailable.headers["x-request-id"]).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     );
     await mongoose.connect(mongoUri);
     const available = await request(app).get("/api/health");
+    const availableHealthz = await request(app).get("/healthz");
     expect(available.status).toBe(200);
+    expect(availableHealthz.status).toBe(200);
+    expect(availableHealthz.body).toMatchObject({ success: true, status: "ok" });
     expect(available.headers["x-request-id"]).not.toBe(unavailable.headers["x-request-id"]);
     expect(available.headers["x-request-id"]).toBeTruthy();
   });

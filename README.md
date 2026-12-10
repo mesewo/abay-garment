@@ -196,7 +196,7 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 
 1. Create a **Web Service** from the repository.
 2. Root directory: `server`; build: `npm install`; start: `npm start`.
-3. Health check path: `/api/health`.
+3. Health check path: `/healthz`.
 4. Add the environment variables above. Set `NODE_ENV=production`, `CLIENT_URL=https://your-app.vercel.app`, `API_PUBLIC_URL=https://your-api.onrender.com`, a strong `JWT_SECRET`, `BREVO_API_KEY`, and a Brevo-verified `EMAIL_FROM`. Use a MongoDB Atlas connection string for `MONGODB_URI`, retaining `retryWrites=true&w=majority`; the stock and refund transactions require a replica set. Both public URLs are required for production startup and cookie policy. Brevo's HTTPS API works on Render's free plan, which blocks outbound SMTP.
 5. Optional: use the included [`render.yaml`](./render.yaml) blueprint.
 
@@ -223,6 +223,7 @@ which the client sets globally.
 ### Post-deploy checks
 
 - `GET https://your-api.onrender.com/api/health` returns `{ "success": true }`.
+- Render health checks use `GET https://your-api.onrender.com/healthz`; it returns the same database-aware status as `/api/health`.
 - Login sets an httpOnly `token` cookie (`SameSite=None; Secure` only for cross-site client/API deployments).
 - Production startup validates client/API URLs and logs the resolved `SameSite` and `Secure` cookie policy once. An explicit `COOKIE_SAMESITE` value overrides automatic detection.
 - Add the Vercel domain to the Google OAuth **Authorized JavaScript origins**.

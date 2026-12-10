@@ -105,7 +105,7 @@ app.use("/api", (req, res, next) => {
   return next();
 });
 
-app.get("/api/health", (req, res) => {
+app.get(["/api/health", "/healthz"], (req, res) => {
   const available = mongoose.connection.readyState === 1;
   return res.status(available ? 200 : 503).json({
     success: available,
