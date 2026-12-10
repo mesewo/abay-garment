@@ -53,6 +53,8 @@ let Address;
 let BulkCart;
 let ProductRequest;
 let Refund;
+let ContactMessage;
+let Wishlist;
 let buyer;
 
 const createUser = async (role = "buyer", extra = {}) => User.create({
@@ -111,6 +113,8 @@ beforeAll(async () => {
   ({ default: BulkCart } = await import("../models/BulkCart.js"));
   ({ default: ProductRequest } = await import("../models/ProductRequest.js"));
   ({ default: Refund } = await import("../models/Refund.js"));
+  ({ default: ContactMessage } = await import("../models/ContactMessage.js"));
+  ({ default: Wishlist } = await import("../models/Wishlist.js"));
 }, 180_000);
 
 afterAll(async () => {
@@ -120,7 +124,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await Promise.all(
-    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest, Refund]
+    [User, PendingUser, Product, Store, StoreProduct, Order, Cart, Address, BulkCart, ProductRequest, Refund, ContactMessage, Wishlist]
       .map((model) => model.deleteMany({}))
   );
   mocks.sendMail.mockReset().mockResolvedValue({ accepted: [] });
@@ -777,6 +781,90 @@ describe("store and seller product mass assignment", () => {
     const mapping = await StoreProduct.findOne({ product: created._id });
     expect(mapping.quantity).toBe(2);
     expect(String(mapping.seller)).toBe(String(seller._id));
+  });
+});
+
+describe("contact messages, store coordinates, and wishlist", () => {
+  it("delivers contact submissions to admin and factory manager inboxes only", async () => {
+    const submission = await request(app).post("/api/shop/contact").set(csrf).send({
+      name: "Customer",
+      email: "customer@example.com",
+      subject: "Store hours",
+      message: "What time do you close?",
+    });
+    expect(submission.status).toBe(201);
+    expect(await ContactMessage.countDocuments({})).toBe(1);
+    const invalidSubmission = await request(app).post("/api/shop/contact").set(csrf).send({
+      name: "Customer",
+      email: "not-an-email",
+      subject: "Invalid",
+      message: "Should not be stored.",
+    });
+    expect(invalidSubmission.status).toBe(400);
+    expect(await ContactMessage.countDocuments({})).toBe(1);
+
+    const buyerInbox = await authed(request(app).get("/api/shop/contact/inbox"), buyer);
+    expect(buyerInbox.status).toBe(403);
+
+    const admin = await createUser("admin");
+    const factman = await createUser("factman");
+    const adminInbox = await authed(request(app).get("/api/shop/contact/inbox"), admin);
+    const factmanInbox = await authed(request(app).get("/api/shop/contact/inbox"), factman);
+    expect(adminInbox.status).toBe(200);
+    expect(factmanInbox.status).toBe(200);
+    expect(adminInbox.body.messages[0].email).toBe("customer@example.com");
+    expect(factmanInbox.body.messages[0].message).toBe("What time do you close?");
+
+    const resolved = await authed(
+      request(app).patch(`/api/shop/contact/inbox/${submission.body.contactMessageId}`).set(csrf),
+      admin
+    ).send({ status: "resolved" });
+    expect(resolved.status).toBe(200);
+    expect((await ContactMessage.findById(submission.body.contactMessageId)).status).toBe("resolved");
+  });
+
+  it("stores precise store coordinates and returns them for public maps", async () => {
+    const storeKeeper = await createUser("store_keeper");
+    const created = await authed(request(app).post("/api/storekeeper/stores/").set(csrf), storeKeeper)
+      .send({ name: "Map Store", location: "Gondar", coordinates: { lat: 12.6, lng: 37.47 }, assignedSellers: [] });
+    expect(created.status).toBe(201);
+
+    const publicStores = await request(app).get("/api/shop/stores");
+    expect(publicStores.body.stores[0].coordinates).toEqual({ lat: 12.6, lng: 37.47 });
+    const order = await Order.create({ userId: buyer._id, store: created.body.store._id, orderItems: [] });
+    const orderDetails = await authed(
+      request(app).get(`/api/shop/order/details/${order._id}`),
+      buyer
+    );
+    expect(orderDetails.body.data.storeLocation.coordinates).toEqual({ lat: 12.6, lng: 37.47 });
+
+    const invalidUpdate = await authed(
+      request(app).put(`/api/storekeeper/stores/${created.body.store._id}`).set(csrf),
+      storeKeeper
+    ).send({ coordinates: { lat: 91, lng: 37 } });
+    expect(invalidUpdate.status).toBe(400);
+  });
+
+  it("keeps wishlist items private to the buyer and supports add/remove", async () => {
+    const { product } = await createCatalogFixture();
+    const addPath = `/api/shop/wishlist/${product._id}`;
+    const added = await authed(request(app).post(addPath).set(csrf), buyer).send({});
+    expect(added.status).toBe(200);
+    await authed(request(app).post(addPath).set(csrf), buyer).send({});
+
+    const wishlist = await authed(request(app).get("/api/shop/wishlist"), buyer);
+    expect(wishlist.status).toBe(200);
+    expect(wishlist.body.products.map((item) => item._id)).toEqual([String(product._id)]);
+
+    const otherBuyer = await createUser("buyer");
+    const privateWishlist = await authed(request(app).get("/api/shop/wishlist"), otherBuyer);
+    expect(privateWishlist.body.products).toEqual([]);
+    const forbiddenRole = await authed(request(app).get("/api/shop/wishlist"), await createUser("seller"));
+    expect(forbiddenRole.status).toBe(403);
+
+    const removed = await authed(request(app).delete(addPath).set(csrf), buyer);
+    expect(removed.status).toBe(200);
+    expect(removed.body.products).toEqual([]);
   });
 });
 

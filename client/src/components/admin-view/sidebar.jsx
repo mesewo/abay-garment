@@ -4,8 +4,9 @@ import {
   LayoutDashboard,
   Users,
   FileText,
-  Settings, 
-  DollarSign
+  Settings,
+  DollarSign,
+  Mail,
 } from "lucide-react";
 import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
@@ -29,6 +30,12 @@ const adminSidebarMenuItems = [
     label: "Users",
     path: "/admin/users",
     icon: <Users className="w-5 h-5" />,
+  },
+  {
+    id: "contact-messages",
+    label: "Contact Messages",
+    path: "/admin/contact-messages",
+    icon: <Mail className="w-5 h-5" />,
   },
   {
     id: "reports",

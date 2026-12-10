@@ -19,6 +19,7 @@ function FactmanHeader({ setOpen }) {
     if (path.includes("users")) return "User Management";
     if (path.includes("reports")) return "Reports Dashboard";
     if (path.includes("feedback")) return "User Feedback";
+    if (path.includes("contact-messages")) return "Contact Messages";
     if (path.includes("settings")) return "Settings";
     if (path.includes("features")) return "Feature Management";
     return "Factory Manager Dashboard";

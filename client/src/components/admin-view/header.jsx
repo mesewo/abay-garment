@@ -17,6 +17,7 @@ function AdminHeader({ setOpen }) {
     if (path.includes("products")) return "Product Gallery";
     if (path.includes("orders")) return "Order Management";
     if (path.includes("users")) return "User Management";
+    if (path.includes("contact-messages")) return "Contact Messages";
     if (path.includes("reports")) return "Reports Dashboard";
     return "Admin Dashboard";
   };

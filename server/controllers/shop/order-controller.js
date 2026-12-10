@@ -7,6 +7,7 @@ import StoreProduct from "../../models/StoreProduct.js";
 import User from "../../models/User.js";
 import BulkCart from "../../models/BulkCart.js";
 import ProductRequest from "../../models/ProductRequest.js";
+import Store from "../../models/Store.js";
 import { cancelUnpaidChapaOrdersForUser } from "../../helpers/order-stock.js";
 import { fromCents, sumToCents } from "../../helpers/payment-rules.js";
 
@@ -292,7 +293,11 @@ export const getOrderDetails = async (req, res) => {
         .json({ success: false, message: "You cannot view this order." });
     }
 
-    return res.status(200).json({ success: true, data: order });
+    const storeLocation = await Store.findById(order.store).select("name location coordinates");
+    return res.status(200).json({
+      success: true,
+      data: { ...order.toObject(), storeLocation },
+    });
   } catch (error) {
     logger.error("Get order details error:", error);
     return res

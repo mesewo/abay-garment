@@ -6,6 +6,7 @@ import { clearCart } from "@/store/shop/cart-slice";
 import { clearBulkCart } from "@/store/shop/bulkcart-slice";
 import { Button } from "@/components/ui/button";
 import { QRCode } from "react-qr-code";
+import StoreLocationsMap from "@/components/shopping-view/StoreLocationsMap";
 
 export default function PaymentSuccess() {
   const [searchParams] = useSearchParams();
@@ -15,6 +16,9 @@ export default function PaymentSuccess() {
   const [error, setError] = useState(null);
   const [orderIds, setOrderIds] = useState([]);
   const [refundOrderIds, setRefundOrderIds] = useState([]);
+  const [storeLocations, setStoreLocations] = useState([]);
+  const [storeLocationsLoading, setStoreLocationsLoading] = useState(false);
+  const [storeLocationsError, setStoreLocationsError] = useState("");
   const verificationStarted = useRef(false);
 
   useEffect(() => {
@@ -67,6 +71,26 @@ export default function PaymentSuccess() {
 
         setOrderIds(data.orderIds);
         setRefundOrderIds(data.refundOrderIds || []);
+        const refundedIds = new Set((data.refundOrderIds || []).map(String));
+        const confirmedOrderIds = data.orderIds.filter((id) => !refundedIds.has(String(id)));
+        if (confirmedOrderIds.length) {
+          setStoreLocationsLoading(true);
+          try {
+            const orderDetails = await Promise.all(
+              confirmedOrderIds.map((id) => axios.get(`/api/shop/order/details/${id}`))
+            );
+            const uniqueStores = new Map();
+            for (const response of orderDetails) {
+              const store = response.data.data.storeLocation;
+              if (store?._id) uniqueStores.set(String(store._id), store);
+            }
+            setStoreLocations([...uniqueStores.values()]);
+          } catch {
+            setStoreLocationsError("Your store location could not be loaded. You can find it in your order details.");
+          } finally {
+            setStoreLocationsLoading(false);
+          }
+        }
         setStatus(null);
         localStorage.removeItem("last_tx_ref");
         sessionStorage.removeItem("currentOrderIds");
@@ -147,6 +171,22 @@ export default function PaymentSuccess() {
                 </div>
               ))}
             </div>
+          </div>
+          <div className="mt-8 w-full max-w-3xl">
+            {storeLocationsLoading && (
+              <p className="text-center text-sm text-muted-foreground">Loading your store location...</p>
+            )}
+            {storeLocationsError && (
+              <p role="alert" className="text-center text-sm text-destructive">{storeLocationsError}</p>
+            )}
+            {storeLocations.length > 0 && (
+              <StoreLocationsMap
+                title="Your order's store location"
+                locations={storeLocations}
+                includeFactory={false}
+                mapHeightClassName="h-72"
+              />
+            )}
           </div>
         </>
       )}

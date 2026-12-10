@@ -23,6 +23,7 @@ import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
 import { fetchAllStores } from "@/store/shop/store-slice";
+import ProductSearchBar from "@/components/shopping-view/ProductSearchBar";
 
 function ShoppingHome() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -129,6 +130,7 @@ function ShoppingHome() {
             Discover quality products, bulk deals, and more from Ethiopia’s
             leading industrial group.
           </p>
+          <ProductSearchBar />
         </div>
         <Button
           variant="outline"
@@ -200,7 +202,7 @@ function ShoppingHome() {
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-12">
+      {/* <section className="container mx-auto px-4 py-12">
         <h2 className="mb-8 text-3xl font-bold">Products</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {productList.map((product) => (
@@ -213,7 +215,7 @@ function ShoppingHome() {
           ))}
         </div>
         <PaginationControls {...listPagination} onPageChange={setPage} />
-      </section>
+      </section> */}
 
       {/* Store Sections with Product Tiles */}
       {storeProducts && Object.keys(storeProducts).length > 0 && (

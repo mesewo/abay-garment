@@ -7,6 +7,7 @@ import {
   Settings, 
   MessageSquare,
   Image,
+  Mail,
 } from "lucide-react";
 import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
@@ -42,6 +43,12 @@ const factmanSidebarMenuItems = [
     label: "Feedback",
     path: "/factman/feedback",
     icon: <MessageSquare className="w-5 h-5" />,
+  },
+  {
+    id: "contact-messages",
+    label: "Contact Messages",
+    path: "/factman/contact-messages",
+    icon: <Mail className="w-5 h-5" />,
   },
   {
     id: "settings",

@@ -28,6 +28,7 @@ import shoppingOrderSlice from "./shop/order-slice";
 import shopSearchSlice from "./shop/search-slice";
 import shopFeedbackSlice from "./shop/feedback-slice";
 import storesReducer from "./shop/store-slice";
+import wishlistReducer from "./shop/wishlist-slice";
 
 
 import sellerProductsSlice from "./seller/products-slice";
@@ -85,6 +86,7 @@ const store = configureStore({
     shopSearch: shopSearchSlice,
     shopFeedback: shopFeedbackSlice,
     stores: storesReducer,
+    wishlist: wishlistReducer,
     user: userSlice,
 
     // Seller

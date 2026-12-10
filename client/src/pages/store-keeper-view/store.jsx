@@ -12,9 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Search, Check, RefreshCw} from "lucide-react";
 import PaginationControls from "@/components/common/pagination-controls";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function StoreKeeperStores() {
   const dispatch = useDispatch();
+  const { toast } = useToast();
   const stores = useSelector((state) => state.storeKeeperStore.stores || []);
   const pagination = useSelector((state) => state.storeKeeperStore.pagination);
   const storeStatus = useSelector((state) => state.storeKeeperStore.status || "idle");
@@ -23,7 +25,7 @@ export default function StoreKeeperStores() {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [editingStore, setEditingStore] = useState(null);
-  const [formData, setFormData] = useState({ name: "", location: "", assignedSellers: [], image: "" });
+  const [formData, setFormData] = useState({ name: "", location: "", lat: "", lng: "", assignedSellers: [], image: "" });
   const [searchTerm, setSearchTerm] = useState("");
   const [availableSellers, setAvailableSellers] = useState([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -70,16 +72,39 @@ export default function StoreKeeperStores() {
   );
 
   const resetForm = () => {
-    setFormData({ name: "", location: "", assignedSellers: [], image: "" });
+    setFormData({ name: "", location: "", lat: "", lng: "", assignedSellers: [], image: "" });
     setEditingStore(null);
   };
 
   const handleSubmit = () => {
     if (!formData.name || !formData.location) return;
 
+    const hasLatitude = String(formData.lat).trim() !== "";
+    const hasLongitude = String(formData.lng).trim() !== "";
+    if (hasLatitude !== hasLongitude) {
+      toast({ title: "Enter both latitude and longitude.", variant: "destructive" });
+      return;
+    }
+    const coordinates = hasLatitude
+      ? { lat: Number(formData.lat), lng: Number(formData.lng) }
+      : null;
+    if (
+      coordinates &&
+      (!Number.isFinite(coordinates.lat) ||
+        !Number.isFinite(coordinates.lng) ||
+        coordinates.lat < -90 ||
+        coordinates.lat > 90 ||
+        coordinates.lng < -180 ||
+        coordinates.lng > 180)
+    ) {
+      toast({ title: "Enter valid coordinates.", variant: "destructive" });
+      return;
+    }
+
     const payload = {
       name: formData.name,
       location: formData.location,
+      coordinates,
       assignedSellers: formData.assignedSellers,
       image: formData.image, // <-- add this line
     };
@@ -101,6 +126,8 @@ export default function StoreKeeperStores() {
     setFormData({
       name: store.name,
       location: store.location,
+      lat: store.coordinates?.lat ?? "",
+      lng: store.coordinates?.lng ?? "",
       assignedSellers: store.assignedSellers || [],
       image: store.image || "",
     });
@@ -242,6 +269,29 @@ export default function StoreKeeperStores() {
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
             />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                type="number"
+                step="any"
+                min="-90"
+                max="90"
+                placeholder="Latitude (optional)"
+                value={formData.lat}
+                onChange={(e) => setFormData({ ...formData, lat: e.target.value })}
+              />
+              <Input
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                placeholder="Longitude (optional)"
+                value={formData.lng}
+                onChange={(e) => setFormData({ ...formData, lng: e.target.value })}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Add both coordinates for a precise map pin; otherwise the address and store name are used.
+            </p>
             <Input
               placeholder="Image URL"
               value={formData.image || ""}

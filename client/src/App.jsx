@@ -31,6 +31,7 @@ const AdminProducts = lazy(() => import("./pages/admin-view/products"));
 const AdminOrders = lazy(() => import("./pages/admin-view/orders"));
 const AdminFeatures = lazy(() => import("./pages/admin-view/features"));
 const AdminFeedback = lazy(() => import("./pages/admin-view/feedback"));
+const ContactMessagesPage = lazy(() => import("./components/common/ContactMessagesPage"));
 const AdminReports = lazy(() => import("./pages/admin-view/reports"));
 const SystemSettings = lazy(() => import("./pages/admin-view/settings"));
 const AdminUsers = lazy(() => import("./pages/admin-view/users"));
@@ -175,6 +176,7 @@ function App() {
           <Route path="orders" element={<AdminOrders />} />
           <Route path="features" element={<AdminFeatures />} />
           <Route path="feedback" element={<AdminFeedback />} />
+          <Route path="contact-messages" element={<ContactMessagesPage />} />
           <Route path="reports" element={<AdminReports />} />
           <Route path="settings" element={<SystemSettings />} />
           <Route path="users" element={<AdminUsers />} />
@@ -201,6 +203,7 @@ function App() {
           <Route path="orders" element={<FactmanOrders />} />
           <Route path="reports" element={<FactmanReports />} />
           <Route path="feedback" element={<FactmanFeedback />} />
+          <Route path="contact-messages" element={<ContactMessagesPage />} />
           <Route path="features" element={<FactmanFeatures />} />
           <Route path="settings" element={<FactmanSettings />} />
           <Route path="dashboard" element={<FactmanDashboard />} />

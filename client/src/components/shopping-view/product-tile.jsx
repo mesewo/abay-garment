@@ -1,9 +1,13 @@
 import { Card, CardContent } from "../ui/card";
 import { brandOptionsMap, categoryOptionsMap } from "@/config";
 import { Badge } from "../ui/badge";
-import { Star } from "lucide-react";
-import { useSelector } from "react-redux";
+import { Heart, Star } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { getEffectivePrice } from "@/lib/utils";
+import { Button } from "../ui/button";
+import { addWishlistProduct, removeWishlistProduct } from "@/store/shop/wishlist-slice";
+import { useToast } from "../ui/use-toast";
 
 // Helper to render stars
 function renderStars(rating) {
@@ -41,6 +45,35 @@ function renderStars(rating) {
 
 function ShoppingProductTile({ product, handleGetProductDetails }) {
   const { feedbackList } = useSelector((state) => state.shopFeedback);
+  const { user } = useSelector((state) => state.auth);
+  const wishlist = useSelector((state) => state.wishlist);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const isWishlisted = wishlist.products.some((item) => String(item._id) === String(product?._id));
+
+  async function handleWishlistClick(event) {
+    event.stopPropagation();
+    if (user?.role !== "buyer") {
+      navigate("/auth/login");
+      return;
+    }
+
+    try {
+      await dispatch(
+        isWishlisted
+          ? removeWishlistProduct(product._id)
+          : addWishlistProduct(product._id)
+      ).unwrap();
+      toast({ title: isWishlisted ? "Removed from wishlist" : "Added to wishlist" });
+    } catch (error) {
+      toast({
+        title: "Wishlist could not be updated",
+        description: error?.message || String(error),
+        variant: "destructive",
+      });
+    }
+  }
 
   const approvedFeedback = Array.isArray(feedbackList)
     ? feedbackList.filter(
@@ -94,6 +127,18 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
               Sale
             </Badge>
           ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={isWishlisted}
+            disabled={wishlist.status === "loading"}
+            className="absolute right-3 top-3 rounded-full bg-white/90"
+            onClick={handleWishlistClick}
+          >
+            <Heart className={`h-5 w-5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
+          </Button>
         </div>
         <CardContent className="p-4">
           <h2 className="text-lg font-semibold mb-1 truncate">

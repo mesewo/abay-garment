@@ -4,14 +4,17 @@ import SettingsSection from "@/components/shopping-view/SettingsSection";
 import ShoppingOrders from "@/components/shopping-view/orders";
 import Address from "@/components/shopping-view/address";
 import MyReviews from "@/components/shopping-view/MyReviewsSection";
+import WishlistSection from "@/components/shopping-view/WishlistSection";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { fetchCurrentUser } from "@/store/shop/user-slice";
+import { useSearchParams } from "react-router-dom";
 
 const sections = [
   { key: "orders", label: "Orders" },
   { key: "address", label: "Address" },
   { key: "reviews", label: "My Reviews" },
+  { key: "wishlist", label: "Wishlist" },
   { key: "profile", label: "Edit Profile" },
   { key: "security", label: "Security" },
   { key: "settings", label: "Settings" },
@@ -19,11 +22,18 @@ const sections = [
 
 export default function ShoppingAccount() {
   const dispatch = useDispatch();
-  const [selectedSection, setSelectedSection] = useState(null);
+  const [searchParams] = useSearchParams();
+  const [selectedSection, setSelectedSection] = useState(
+    () => searchParams.get("section")
+  );
 
   useEffect(() => {
     dispatch(fetchCurrentUser());
   }, [dispatch]);
+
+  useEffect(() => {
+    setSelectedSection(searchParams.get("section"));
+  }, [searchParams]);
 
   // Mobile: show sidebar if no section selected, show main if selected
   return (
@@ -79,6 +89,7 @@ export default function ShoppingAccount() {
             {selectedSection === "orders" && <ShoppingOrders />}
             {selectedSection === "address" && <Address />}
             {selectedSection === "reviews" && <MyReviews />}
+            {selectedSection === "wishlist" && <WishlistSection />}
             {selectedSection === "profile" && <ProfileSection editable />}
             {selectedSection === "security" && <SecuritySection />}
             {selectedSection === "settings" && <SettingsSection />}

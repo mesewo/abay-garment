@@ -21,6 +21,8 @@ import bulkCartRoutes from "./shop/bulk-cart-routes.js";
 import shopFeedbackRouter from "./shop/feedback-routes.js";
 import shopStoreRouter from "./shop/store-routes.js";
 import shopUserRouter from "./shop/user-routes.js";
+import shopContactRouter from "./shop/contact-routes.js";
+import shopWishlistRouter from "./shop/wishlist-routes.js";
 
 import factmanDashboardRouter from "./factman/dashboard-routes.js";
 import factmanProductsRouter from "./factman/products-routes.js";
@@ -69,6 +71,7 @@ export const mountApiRoutes = (app, { authLimiter, paymentLimiter }) => {
   app.use("/api/shop/search", shopSearchRouter);
   app.use("/api/shop/stores", shopStoreRouter);
   app.use("/api/shop/feedback", shopFeedbackRouter);
+  app.use("/api/shop/contact", shopContactRouter);
   app.use("/api/common/feature", commonFeatureRouter);
 
   // Authenticated shoppers
@@ -77,6 +80,7 @@ export const mountApiRoutes = (app, { authLimiter, paymentLimiter }) => {
   app.use("/api/shop/address", requireAuth, requireRole("buyer"), shopAddressRouter);
   app.use("/api/shop/order", requireAuth, shopOrderRouter);
   app.use("/api/shop/users", requireAuth, shopUserRouter);
+  app.use("/api/shop/wishlist", requireAuth, requireRole("buyer"), shopWishlistRouter);
 
   // Admin (accountant subrouter comes first to preserve its admin-only route).
   app.use("/api/admin/accountant", requireRole("admin"), accountantRoutes);

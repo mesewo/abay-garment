@@ -1,4 +1,4 @@
-import { HousePlug, LogOut, Menu, ShoppingCart, UserCog } from "lucide-react";
+import { Heart, HousePlug, LogOut, Menu, ShoppingCart, UserCog } from "lucide-react";
 import {
   Link,
   useLocation,
@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "../ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { logoutUser } from "@/store/auth-slice";
 import BulkCartWrapper from "./bulk-cart-wrapper";
 import { fetchBulkCartItems } from "@/store/shop/bulkcart-slice";
@@ -26,11 +26,13 @@ import { useEffect, useState } from "react";
 import { fetchCartItems } from "@/store/shop/cart-slice";
 import { Label } from "../ui/label";
 import { useToast } from "../ui/use-toast";
+import { fetchCurrentUser } from "@/store/shop/user-slice";
+import { fetchWishlist } from "@/store/shop/wishlist-slice";
 
 function MenuItems() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [, setSearchParams] = useSearchParams();
 
   function handleNavigate(getCurrentMenuItem) {
     sessionStorage.removeItem("filters");
@@ -77,6 +79,15 @@ function HeaderRightContent() {
   const { bulkCartItems } = useSelector((state) => state.bulkCart);
   const [openBulkCartSheet, setOpenBulkCartSheet] = useState(false);
   const { toast } = useToast();
+  const profileMatchesUser =
+    profileUser &&
+    String(profileUser._id || profileUser.id) === String(user?.id);
+  const avatarUrl = profileMatchesUser
+    ? profileUser.profile?.avatar
+    : user?.profile?.avatar;
+  const displayName = profileMatchesUser
+    ? profileUser.userName || user?.userName
+    : user?.userName;
 
   function handleLogout() {
     dispatch(logoutUser());
@@ -99,7 +110,7 @@ function HeaderRightContent() {
       });
       dispatch(fetchBulkCartItems(user.id));
     }
-  }, [dispatch, toast, user?.id]);
+  }, [dispatch, toast, user?.id, user?.role]);
 
   return (
     <div className="flex lg:items-center lg:flex-row flex-col gap-4">
@@ -126,6 +137,14 @@ function HeaderRightContent() {
           }
         />
       </Sheet>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Open wishlist"
+        onClick={() => navigate("/shop/account?section=wishlist")}
+      >
+        <Heart className="h-5 w-5" />
+      </Button>
       <Sheet open={openBulkCartSheet} onOpenChange={setOpenBulkCartSheet}>
         <Button
           onClick={() => setOpenBulkCartSheet(true)}
@@ -167,26 +186,20 @@ function HeaderRightContent() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Avatar className="bg-black">
-              {profileUser?.profile?.avatar && (
-                <img
-                  src={profileUser.profile.avatar}
-                  alt={profileUser.userName || "User avatar"}
-                  className="object-cover w-full h-full"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "/default-avatar.png";
-                  }}
+              {avatarUrl && (
+                <AvatarImage
+                  src={avatarUrl}
+                  alt={displayName ? `${displayName}'s profile picture` : "User avatar"}
                 />
               )}
-              {/* Optionally, fallback to initials */}
               <AvatarFallback>
-                {profileUser?.userName?.[0]?.toUpperCase() || "?"}
+                {displayName?.[0]?.toUpperCase() || "?"}
               </AvatarFallback>
             </Avatar>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" className="w-56">
             <DropdownMenuLabel>
-              Logged in as {profileUser?.userName || user?.userName}
+              Logged in as {displayName}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate("/shop/account")}>
@@ -206,6 +219,24 @@ function HeaderRightContent() {
 }
 
 function ShoppingHeader() {
+  const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!user?.id) return;
+    dispatch(fetchCurrentUser()).then((result) => {
+      if (result.meta.requestStatus === "rejected") {
+        toast({
+          title: "Could not load your profile",
+          description: result.payload?.message || result.error.message,
+          variant: "destructive",
+        });
+      }
+    });
+    if (user?.role === "buyer") dispatch(fetchWishlist());
+  }, [dispatch, toast, user?.id, user?.role]);
+
   return (
     <header className="sticky top-0 z-40 w-full border-b-4 border-blue-300 bg-background">
       <div className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-md transition-colors">

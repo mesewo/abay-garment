@@ -17,6 +17,7 @@ export default function ProfileSection({ editable }) {
   const [imageLoading, setImageLoading] = useState(false);
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const [avatarHistory, setAvatarHistory] = useState([]);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const inputRef = useRef(null);
 
   // Camera
@@ -30,6 +31,7 @@ export default function ProfileSection({ editable }) {
       setProfile(user.profile || {});
       setUserName(user.userName || "");
       setAvatarHistory(user.profile?.avatarHistory || []);
+      setAvatarLoadFailed(false);
     }
   }, [user]);
 
@@ -212,12 +214,18 @@ export default function ProfileSection({ editable }) {
   } else {
     avatarPreview = (
       <>
-        <img
-          src={user?.profile?.avatar || "/default-avatar.png"}
-          alt={`${user?.userName || "User"} avatar`}
-          className="w-full h-full object-cover"
-          onError={e => { e.target.onerror = null; e.target.src = "/default-avatar.png"; }}
-        />
+        {user?.profile?.avatar && !avatarLoadFailed ? (
+          <img
+            src={user.profile.avatar}
+            alt={`${user?.userName || "User"} avatar`}
+            className="w-full h-full object-cover"
+            onError={() => setAvatarLoadFailed(true)}
+          />
+        ) : (
+          <span className="text-5xl font-semibold text-muted-foreground" aria-label="Default profile icon">
+            {user?.userName?.[0]?.toUpperCase() || "?"}
+          </span>
+        )}
         {editable && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 opacity-0 hover:opacity-100 transition-opacity">
             <UploadCloudIcon className="w-8 h-8 text-blue-500 mb-1" />

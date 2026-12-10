@@ -5,6 +5,24 @@ import Store from '../../models/Store.js';
 import User from '../../models/User.js';
 import { getPagination } from '../../middleware/validate.js';
 
+const normalizeCoordinates = (coordinates) => {
+  if (coordinates == null) return coordinates;
+  const { lat, lng } = coordinates;
+  if (
+    typeof lat !== "number" ||
+    typeof lng !== "number" ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return null;
+  }
+  return { lat, lng };
+};
+
 const resolveAssignedSellers = async (assignedSellers, currentStoreId = null) => {
   if (
     !Array.isArray(assignedSellers) ||
@@ -37,7 +55,11 @@ const resolveAssignedSellers = async (assignedSellers, currentStoreId = null) =>
 
 // Create a new store
 export const createStore = async (req, res) => {
-  const { name, location, description, assignedSellers, image } = req.body;
+  const { name, location, description, assignedSellers, image, coordinates } = req.body;
+  const normalizedCoordinates = normalizeCoordinates(coordinates);
+  if (coordinates != null && !normalizedCoordinates) {
+    return res.status(400).json({ success: false, message: 'Coordinates must contain valid latitude and longitude.' });
+  }
 
   try {
     const sellerResult = await resolveAssignedSellers(assignedSellers);
@@ -48,6 +70,7 @@ export const createStore = async (req, res) => {
     const store = new Store({
       name,
       location,
+      ...(normalizedCoordinates ? { coordinates: normalizedCoordinates } : {}),
       description,
       image, // <-- add this line
       createdBy: req.user.id,
@@ -189,6 +212,13 @@ export const updateStore = async (req, res) => {
     const editableFields = ['name', 'location', 'description', 'image'];
     for (const field of editableFields) {
       if (Object.hasOwn(req.body, field)) store[field] = req.body[field];
+    }
+    if (Object.hasOwn(req.body, "coordinates")) {
+      const coordinates = normalizeCoordinates(req.body.coordinates);
+      if (req.body.coordinates != null && !coordinates) {
+        return res.status(400).json({ success: false, message: 'Coordinates must contain valid latitude and longitude.' });
+      }
+      store.coordinates = coordinates;
     }
     await store.save();
     res.status(200).json(store);

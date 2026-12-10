@@ -26,6 +26,7 @@ import MagicalHeroImage from "@/components/MagicalHeroImage";
 import ShoppingHeader from "@/components/shopping-view/header";
 import Footer from "@/components/shopping-view/footer";
 import AbayProjectSlider from "@/components/shopping-view/abayProjectSlider"; // <-- Add this import
+import ProductSearchBar from "@/components/shopping-view/ProductSearchBar";
 
 const stores = [
   {
@@ -155,6 +156,7 @@ function LandingPage() {
             Discover quality products, bulk deals, and more from Ethiopia’s
             leading industrial group.
           </p>
+          <ProductSearchBar />
         </div>
         {/* Navigation Buttons */}
         <Button
@@ -164,7 +166,7 @@ function LandingPage() {
           onClick={() =>
             setCurrentSlide(
               (prev) =>
-                (prev - 1 + featureImageList.length) % featureImageList.length
+                (prev - 1 + featureImageList.length) % featureImageList.length,
             )
           }
           className="absolute top-1/2 left-4 transform -translate-y-1/2 bg-white/80 hover:bg-blue-500 hover:text-white z-30"
@@ -185,9 +187,9 @@ function LandingPage() {
       </div>
 
       {/* Abay Project Slider */}
-      <div className="my-12">
+      {/* <div className="my-12">
         <AbayProjectSlider />
-      </div>
+      </div> */}
 
       {/* Our Stores Section */}
       <section className="py-12 bg-gradient-to-r from-blue-50 to-indigo-50">
@@ -258,7 +260,7 @@ function LandingPage() {
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-12">
+      {/* <section className="container mx-auto px-4 py-12">
         <h2 className="mb-8 text-3xl font-bold">Products</h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {productList.map((product) => (
@@ -271,7 +273,7 @@ function LandingPage() {
           ))}
         </div>
         <PaginationControls {...listPagination} onPageChange={setPage} />
-      </section>
+      </section> */}
 
       {/* Store Sections with Product Tiles */}
       {storeProducts && Object.keys(storeProducts).length > 0 && (

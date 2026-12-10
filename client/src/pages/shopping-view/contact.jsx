@@ -1,6 +1,33 @@
+import { useState } from "react";
+import axios from "axios";
 import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaClock } from "react-icons/fa";
+import StoreLocationsMap from "@/components/shopping-view/StoreLocationsMap";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ContactPage() {
+  const { toast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    try {
+      await axios.post("/api/shop/contact", form);
+      setForm({ name: "", email: "", subject: "", message: "" });
+      toast({ title: "Message sent", description: "Our admin and factory team will follow up." });
+    } catch (error) {
+      toast({
+        title: "Message could not be sent",
+        description: error.response?.data?.message || "Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="bg-gray-50 min-h-screen py-12">
       <div className="container mx-auto px-4">
@@ -19,8 +46,8 @@ export default function ContactPage() {
               {
                 icon: <FaMapMarkerAlt className="text-2xl" />,
                 title: "Our Location",
-                content: " Gondar Azezo, Ethiopia",
-                link: "https://maps.google.com",
+                content: "Kebele 17, Industrial Zone, Gondar, Ethiopia",
+                link: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Abay Garment Factory, Kebele 17, Industrial Zone, Gondar, Ethiopia")}`,
                 linkText: "View on Map"
               },
               {
@@ -66,7 +93,7 @@ export default function ContactPage() {
             {/* Contact Form */}
             <div className="bg-white rounded-xl shadow-sm p-8">
               <h2 className="text-2xl font-bold mb-6">Send Us a Message</h2>
-              <form className="space-y-4">
+              <form className="space-y-4" onSubmit={handleSubmit}>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
@@ -75,6 +102,10 @@ export default function ContactPage() {
                     <input
                       type="text"
                       id="name"
+                      required
+                      maxLength={120}
+                      value={form.name}
+                      onChange={(event) => setForm({ ...form, name: event.target.value })}
                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       placeholder="Full Name"
                     />
@@ -86,6 +117,10 @@ export default function ContactPage() {
                     <input
                       type="email"
                       id="email"
+                      required
+                      maxLength={254}
+                      value={form.email}
+                      onChange={(event) => setForm({ ...form, email: event.target.value })}
                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       placeholder="your@email.com"
                     />
@@ -98,6 +133,10 @@ export default function ContactPage() {
                   <input
                     type="text"
                     id="subject"
+                    required
+                    maxLength={160}
+                    value={form.subject}
+                    onChange={(event) => setForm({ ...form, subject: event.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     placeholder="What's this about?"
                   />
@@ -109,29 +148,28 @@ export default function ContactPage() {
                   <textarea
                     id="message"
                     rows="4"
+                    required
+                    maxLength={5000}
+                    value={form.message}
+                    onChange={(event) => setForm({ ...form, message: event.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     placeholder="Your message here..."
                   ></textarea>
                 </div>
-                <button
+                <Button
                   type="submit"
-                  className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors w-full sm:w-auto"
+                  disabled={submitting}
                 >
-                  Send Message
-                </button>
+                  {submitting ? "Sending..." : "Send Message"}
+                </Button>
               </form>
             </div>
 
             {/* Map */}
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3940.923516372083!2d38.7639493153571!3d8.980980193549082!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x164b85f882e5e7c3%3A0x2007d8a6a2a2a2a2!2sBole%20Road%2C%20Addis%20Ababa!5e0!3m2!1sen!2set!4v1620000000000!5m2!1sen!2set"
-                width="100%"
-                height="100%"
-                style={{ minHeight: "400px", border: 0 }}
-                allowFullScreen=""
-                loading="lazy"
-              ></iframe>
+              <div className="p-6">
+                <StoreLocationsMap title="Factory & Store Locations" mapHeightClassName="h-[400px]" />
+              </div>
             </div>
           </div>
 

@@ -1,4 +1,5 @@
 import React from "react";
+import StoreLocationsMap from "./StoreLocationsMap";
 
 function ShoppingFooter() {
   return (
@@ -50,21 +51,8 @@ function ShoppingFooter() {
           </div>
         </div>
 
-        {/* Google Map */}
         <div>
-          <h2 className="text-xl font-semibold mb-4">Our Location</h2>
-          <div className="w-full h-48">
-            <iframe
-              title="Abay Garment Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3954.180184308353!2d37.470000000000006!3d12.600000000000001!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1643f0b0a0b0a0b0%3A0x123456789abcdef!2sAbay%20Garment%20Factory!5e0!3m2!1sen!2set!4v1620000000000!5m2!1sen!2set"
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              allowFullScreen=""
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            ></iframe>
-          </div>
+          <StoreLocationsMap title="Factory & Store Locations" />
         </div>
       </div>
 
