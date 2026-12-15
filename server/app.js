@@ -68,7 +68,7 @@ app.use(
       return callback(null, false);
     },
     methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Cache-Control"],
     credentials: true,
   })
 );

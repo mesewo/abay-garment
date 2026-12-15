@@ -134,6 +134,23 @@ beforeEach(async () => {
 });
 
 describe("app health and route guards", () => {
+  it("allows cache-control in preflight requests from the configured frontend", async () => {
+    const response = await request(app)
+      .options("/api/auth/check-auth")
+      .set("Origin", process.env.CLIENT_URL)
+      .set("Access-Control-Request-Method", "GET")
+      .set("Access-Control-Request-Headers", "cache-control,x-requested-with");
+
+    expect(response.status).toBe(204);
+    expect(response.headers["access-control-allow-origin"]).toBe(process.env.CLIENT_URL);
+    expect(
+      response.headers["access-control-allow-headers"]
+        .toLowerCase()
+        .split(",")
+        .map((header) => header.trim())
+    ).toContain("cache-control");
+  });
+
   it("reports 503 until MongoDB is connected and 200 when ready", async () => {
     await mongoose.disconnect();
     const unavailable = await request(app).get("/api/health");
