@@ -1,5 +1,5 @@
 import { Route, Routes, Navigate, Outlet } from "react-router-dom";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 // Layouts (eager)
@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // Redux
 import { checkAuth } from "./store/auth-slice";
+import PageLoader from "@/components/common/page-loader";
 import DarkModeToggle from "./components/shopping-view/DarkModeToggle";
 
 // Auth pages
@@ -115,15 +116,15 @@ function RootRedirect({ isAuthenticated, user }) {
 
 function App() {
   const dispatch = useDispatch();
-  const { user, isAuthenticated, isLoading } = useSelector(
-    (state) => state.auth
-  );
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
+  // Only the first auth check blocks the screen; login/register/logout keep their own pages mounted.
+  const [booting, setBooting] = useState(true);
 
   useEffect(() => {
-    dispatch(checkAuth());
+    Promise.resolve(dispatch(checkAuth())).finally(() => setBooting(false));
   }, [dispatch]);
 
-  if (isLoading) return <Skeleton className="w-full max-w-3xl bg-black h-[600px]" />;
+  if (booting) return <PageLoader />;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">

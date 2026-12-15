@@ -37,17 +37,34 @@ app.use(
   })
 );
 
-const allowedOrigins = (
-  process.env.CLIENT_URLS || process.env.CLIENT_URL || "http://localhost:5173"
-)
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/$/, ""))
-  .filter(Boolean);
+const parseOrigins = (value) =>
+  (value || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, ""))
+    .filter(Boolean);
+
+// CLIENT_URL and CLIENT_URLS are merged so one cannot silently hide the other.
+const allowedOrigins = [
+  ...new Set([
+    ...parseOrigins(process.env.CLIENT_URL),
+    ...parseOrigins(process.env.CLIENT_URLS),
+    ...(parseOrigins(process.env.CLIENT_URL).length || parseOrigins(process.env.CLIENT_URLS).length
+      ? []
+      : ["http://localhost:5173"]),
+  ]),
+];
+logger.info(`CORS allowed origins: ${allowedOrigins.join(", ")}`);
+
+const warnedOrigins = new Set();
 
 app.use(
   cors({
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      if (!warnedOrigins.has(origin) && warnedOrigins.size < 20) {
+        warnedOrigins.add(origin);
+        logger.info(`CORS blocked origin ${origin}. Add it to CLIENT_URL or CLIENT_URLS.`);
+      }
       return callback(null, false);
     },
     methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
