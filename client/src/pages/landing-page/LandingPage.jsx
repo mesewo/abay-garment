@@ -21,29 +21,13 @@ import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
+import { fetchAllStores } from "@/store/shop/store-slice";
 import { motion } from "framer-motion";
 import MagicalHeroImage from "@/components/MagicalHeroImage";
 import ShoppingHeader from "@/components/shopping-view/header";
 import Footer from "@/components/shopping-view/footer";
 import AbayProjectSlider from "@/components/shopping-view/abayProjectSlider"; // <-- Add this import
 import ProductSearchBar from "@/components/shopping-view/ProductSearchBar";
-
-const stores = [
-  {
-    id: "azezo",
-    name: "Azezo",
-    image:
-      "https://c8.alamy.com/comp/C3626F/clothes-market-stall-old-town-harar-ethiopia-africa-C3626F.jpg",
-    storeId: "682ccde53de974f948889f23",
-  },
-  {
-    id: "maraki",
-    name: "Maraki",
-    image:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf073vps5yYWYCkcS-6bn3HiZxUh0Rsy8tpQ&s",
-    storeId: "682ccdd83de974f948889f1f",
-  },
-];
 
 function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -52,6 +36,7 @@ function LandingPage() {
     (state) => state.shopProducts
   );
   const { featureImageList } = useSelector((state) => state.commonFeature);
+  const { stores = [], status: storesStatus } = useSelector((state) => state.stores);
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
@@ -59,7 +44,7 @@ function LandingPage() {
   const { toast } = useToast();
 
   function handleNavigateToStore(store) {
-    navigate(`/shop/store/${store.storeId}`);
+    navigate(`/shop/store/${store._id}`);
   }
 
   function handleGetProductDetails(productId) {
@@ -126,6 +111,10 @@ function LandingPage() {
 
   useEffect(() => {
     dispatch(getFeatureImages());
+  }, [dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchAllStores());
   }, [dispatch]);
 
   return (
@@ -205,7 +194,7 @@ function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10 w-full max-w-7xl mx-auto">
             {stores.map((store, idx) => (
               <motion.div
-                key={store.id}
+                key={store._id}
                 whileHover={{
                   scale: 1.06,
                   boxShadow: "0 0 40px 8px #38bdf8, 0 2px 20px 0 #0ea5e9",
@@ -225,11 +214,15 @@ function LandingPage() {
                 onClick={() => handleNavigateToStore(store)}
               >
                 <div className="relative h-80 w-full">
-                  <img
-                    src={store.image}
-                    alt={store.name}
-                    className="w-full h-full object-cover rounded-2xl"
-                  />
+                  {store.image ? (
+                    <img
+                      src={store.image}
+                      alt={store.name}
+                      className="w-full h-full object-cover rounded-2xl"
+                    />
+                  ) : (
+                    <div className="h-full w-full bg-gradient-to-br from-blue-100 to-indigo-200" />
+                  )}
                   <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/70 to-transparent px-6 py-4 flex items-end rounded-b-2xl">
                     <h3 className="text-white text-3xl font-bold drop-shadow-lg">
                       {store.name}
@@ -257,6 +250,11 @@ function LandingPage() {
               </motion.div>
             ))}
           </div>
+          {storesStatus === "succeeded" && stores.length === 0 && (
+            <p className="mt-6 text-center text-gray-600">
+              No stores are available right now.
+            </p>
+          )}
         </div>
       </section>
 
