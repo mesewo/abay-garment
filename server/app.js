@@ -12,7 +12,9 @@ import { mountApiRoutes, mountWebhookRoute } from "./routes/index.js";
 
 const app = express();
 
-app.set("trust proxy", 1);
+// Hops between the client and this app: 1 = Render only; 2 = Vercel /api rewrite in front of Render.
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS || "1", 10);
+app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops > 0 ? trustProxyHops : 1);
 
 morgan.token("url", (req) => req.path);
 morgan.token("referrer", (req) => {
