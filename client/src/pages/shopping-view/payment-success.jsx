@@ -115,7 +115,7 @@ export default function PaymentSuccess() {
         <p className="mt-3 text-muted-foreground">{error}</p>
         <div className="mt-6 flex justify-center gap-3">
           <Button onClick={() => navigate("/shop/checkout")}>Try again</Button>
-          <Button variant="outline" onClick={() => navigate("/shop/account")}>
+          <Button variant="outline" onClick={() => navigate("/shop/account?section=orders")}>
             View my orders
           </Button>
         </div>
@@ -192,7 +192,7 @@ export default function PaymentSuccess() {
       )}
 
       <div className="mt-6 flex gap-3">
-        <Button onClick={() => navigate("/shop/account")}>View my orders</Button>
+        <Button onClick={() => navigate("/shop/account?section=orders")}>View my orders</Button>
         <Button variant="outline" onClick={() => navigate("/shop/home")}>
           Continue shopping
         </Button>
