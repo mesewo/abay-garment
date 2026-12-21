@@ -20,9 +20,11 @@ export default function DarkModeToggle() {
   return (
     <button
       onClick={() => setDark((d) => !d)}
-      className="fixed bottom-4 right-4 z-[60] rounded-full border border-border bg-background p-2 text-foreground shadow-lg transition hover:bg-accent"
-      aria-label="Toggle dark mode"
+      className="fixed bottom-4 right-4 z-[60] rounded-full border border-border bg-background p-2.5 text-foreground shadow-lg transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={dark}
+      type="button"
     >
       {dark ? (
         <Sun className="w-5 h-5 text-yellow-400" />
