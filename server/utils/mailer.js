@@ -4,10 +4,15 @@ let transporter;
 
 const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
+const MAILJET_URL = "https://api.mailjet.com/v3.1/send";
+
+const usesMailjet = () =>
+  Boolean(process.env.MAILJET_API_KEY && process.env.MAILJET_API_SECRET);
+
 const usesBrevo = () => Boolean(process.env.BREVO_API_KEY);
 
 const isConfigured = () =>
-  usesBrevo() || Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+  usesMailjet() || usesBrevo() || Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
 
 const parseSender = (value) => {
   const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(value || "");
@@ -16,6 +21,46 @@ const parseSender = (value) => {
     return { ...(name ? { name } : {}), email: match[2].trim() };
   }
   return { email: (value || "").trim() };
+};
+
+// Mailjet HTTPS API (Render free blocks SMTP). EMAIL_FROM must be a sender
+// or domain verified in Mailjet.
+const sendWithMailjet = async ({ to, subject, html }) => {
+  const sender = parseSender(process.env.EMAIL_FROM || process.env.EMAIL_USER);
+  if (!sender.email) {
+    throw new Error("EMAIL_FROM must be a sender verified in Mailjet");
+  }
+
+  const credentials = Buffer.from(
+    `${process.env.MAILJET_API_KEY}:${process.env.MAILJET_API_SECRET}`
+  ).toString("base64");
+  const response = await fetch(MAILJET_URL, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${credentials}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      Messages: [
+        {
+          From: { Email: sender.email, ...(sender.name ? { Name: sender.name } : {}) },
+          To: [{ Email: to }],
+          Subject: subject,
+          HTMLPart: html,
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  const body = await response.json().catch(() => ({}));
+  const message = body?.Messages?.[0];
+  if (!response.ok || (message && message.Status !== "success")) {
+    const reason =
+      message?.Errors?.[0]?.ErrorMessage || body?.ErrorMessage || body?.Message || "";
+    throw new Error(`Mailjet API error ${response.status}: ${String(reason).slice(0, 300)}`);
+  }
+  return body;
 };
 
 const sendWithBrevo = async ({ to, subject, html }) => {
@@ -66,6 +111,7 @@ export const sendMail = async ({ to, subject, html }) => {
     return { accepted: [] };
   }
 
+  if (usesMailjet()) return sendWithMailjet({ to, subject, html });
   if (usesBrevo()) return sendWithBrevo({ to, subject, html });
 
   return getTransporter().sendMail({

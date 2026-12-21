@@ -15,6 +15,8 @@ vi.mock("nodemailer", () => ({
 
 afterEach(() => {
   delete process.env.BREVO_API_KEY;
+  delete process.env.MAILJET_API_KEY;
+  delete process.env.MAILJET_API_SECRET;
   delete process.env.EMAIL_USER;
   delete process.env.EMAIL_PASS;
   delete process.env.EMAIL_SERVICE;
@@ -106,4 +108,51 @@ it("uses SMTP when Brevo is not configured", async () => {
     subject: "Hello",
     html: "<p>Hi</p>",
   });
+});
+
+it("sends mail through Mailjet's HTTPS API with basic auth", async () => {
+  process.env.MAILJET_API_KEY = "mj-key";
+  process.env.MAILJET_API_SECRET = "mj-secret";
+  process.env.EMAIL_FROM = "Abay Garment <shop@example.com>";
+  const fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: vi.fn().mockResolvedValue({ Messages: [{ Status: "success" }] }),
+  });
+  vi.stubGlobal("fetch", fetch);
+
+  await sendMail({ to: "buyer@example.com", subject: "Hello", html: "<p>Hi</p>" });
+
+  const [url, options] = fetch.mock.calls[0];
+  expect(url).toBe("https://api.mailjet.com/v3.1/send");
+  expect(options.headers.authorization).toBe(
+    `Basic ${Buffer.from("mj-key:mj-secret").toString("base64")}`
+  );
+  expect(JSON.parse(options.body)).toEqual({
+    Messages: [
+      {
+        From: { Email: "shop@example.com", Name: "Abay Garment" },
+        To: [{ Email: "buyer@example.com" }],
+        Subject: "Hello",
+        HTMLPart: "<p>Hi</p>",
+      },
+    ],
+  });
+});
+
+it("throws Mailjet's reason when a message is rejected", async () => {
+  process.env.MAILJET_API_KEY = "mj-key";
+  process.env.MAILJET_API_SECRET = "mj-secret";
+  process.env.EMAIL_FROM = "shop@example.com";
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: false,
+    status: 400,
+    json: vi.fn().mockResolvedValue({
+      Messages: [{ Status: "error", Errors: [{ ErrorMessage: "Sender not validated" }] }],
+    }),
+  }));
+
+  await expect(
+    sendMail({ to: "a@b.com", subject: "x", html: "y" })
+  ).rejects.toThrow("Mailjet API error 400: Sender not validated");
 });

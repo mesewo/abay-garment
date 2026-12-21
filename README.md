@@ -179,7 +179,8 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 | `CHAPA_WEBHOOK_SECRET` | no | Chapa webhook signature secret; falls back to `CHAPA_SECRET_KEY` when unset |
 | `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | no | Image uploads |
 | `BREVO_API_KEY` / `EMAIL_FROM` | production | OTP and reset emails over Brevo's HTTPS API (Render free blocks SMTP). `EMAIL_FROM` must be a Brevo-verified sender |
-| `EMAIL_SERVICE` / `EMAIL_USER` / `EMAIL_PASS` | no | SMTP fallback, used only when `BREVO_API_KEY` is unset |
+| `MAILJET_API_KEY` / `MAILJET_API_SECRET` | optional | Mailjet HTTPS API instead of Brevo (takes priority when set). `EMAIL_FROM` must be Mailjet-verified |
+| `EMAIL_SERVICE` / `EMAIL_USER` / `EMAIL_PASS` | no | SMTP fallback, used only when no API provider is configured |
 
 ### Client
 

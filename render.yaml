@@ -39,6 +39,10 @@ services:
         sync: false
       - key: BREVO_API_KEY
         sync: false
+      - key: MAILJET_API_KEY
+        sync: false
+      - key: MAILJET_API_SECRET
+        sync: false
       - key: EMAIL_SERVICE
         value: gmail
       - key: EMAIL_USER
