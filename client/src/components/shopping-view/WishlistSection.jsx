@@ -6,7 +6,7 @@ import {
 } from "@/store/shop/wishlist-slice";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
-import { getEffectivePrice } from "@/lib/utils";
+import { formatPrice, getEffectivePrice } from "@/lib/utils";
 
 export default function WishlistSection() {
   const dispatch = useDispatch();
@@ -50,7 +50,10 @@ export default function WishlistSection() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {products.map((product) => (
-        <article key={product._id} className="overflow-hidden rounded-lg border">
+        <article
+          key={product._id}
+          className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm"
+        >
           <img
             src={product.image}
             alt={product.title}
@@ -59,7 +62,7 @@ export default function WishlistSection() {
           <div className="space-y-3 p-4">
             <h3 className="font-semibold">{product.title}</h3>
             <p className="text-sm text-muted-foreground">
-              Br{getEffectivePrice(product)}
+              {formatPrice(getEffectivePrice(product))}
             </p>
             <Button
               type="button"

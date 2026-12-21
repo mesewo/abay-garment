@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
 import BulkCartItemsContent from "./bulk-cart-items-content";
-import { getEffectivePrice } from "@/lib/utils";
+import { formatPrice, getEffectivePrice } from "@/lib/utils";
 
 function BulkCartWrapper({ bulkCartItems, setOpenBulkCartSheet }) {
   const navigate = useNavigate();
@@ -17,7 +17,7 @@ function BulkCartWrapper({ bulkCartItems, setOpenBulkCartSheet }) {
       : 0;
 
   return (
-    <SheetContent className="sm:max-w-md">
+    <SheetContent className="overflow-y-auto sm:max-w-md">
       <SheetHeader>
         <SheetTitle>Your Bulk Cart</SheetTitle>
       </SheetHeader>
@@ -26,12 +26,12 @@ function BulkCartWrapper({ bulkCartItems, setOpenBulkCartSheet }) {
           ? bulkCartItems.map((item) => (
               <BulkCartItemsContent key={item._id || item.productId} cartItem={item} />
             ))
-          : <div className="text-center text-gray-500">Bulk cart is empty.</div>}
+          : <div className="text-center text-sm text-muted-foreground py-8">Bulk cart is empty.</div>}
       </div>
       <div className="mt-8 space-y-4">
         <div className="flex justify-between">
           <span className="font-bold">Total</span>
-          <span className="font-bold">Br{totalBulkCartAmount.toFixed(2)}</span>
+          <span className="font-bold">{formatPrice(totalBulkCartAmount)}</span>
         </div>
       </div>
 

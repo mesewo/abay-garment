@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { createNewOrder } from "@/store/shop/order-slice";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
-import { getEffectivePrice } from "@/lib/utils";
+import { formatPrice, getEffectivePrice } from "@/lib/utils";
 
 export default function ShoppingCheckout() {
   const dispatch = useDispatch();
@@ -148,7 +148,7 @@ export default function ShoppingCheckout() {
           <div className="mt-8 space-y-4">
             <div className="flex justify-between">
               <span className="font-bold">Total</span>
-              <span className="font-bold">Br{totalCartAmount.toFixed(2)}</span>
+              <span className="font-bold">{formatPrice(totalCartAmount)}</span>
             </div>
           </div>
           <div className="mt-4 w-full">

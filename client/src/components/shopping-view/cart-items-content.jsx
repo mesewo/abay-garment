@@ -3,7 +3,7 @@ import { Button } from "../ui/button";
 import { useDispatch, useSelector } from "react-redux";
 import { deleteCartItem, updateCartQuantity } from "@/store/shop/cart-slice";
 import { useToast } from "../ui/use-toast";
-import { getEffectivePrice } from "@/lib/utils";
+import { formatPrice, getEffectivePrice } from "@/lib/utils";
 
 function UserCartItemsContent({ cartItem }) {
   const { user } = useSelector((state) => state.auth);
@@ -83,9 +83,9 @@ function UserCartItemsContent({ cartItem }) {
       <div className="flex-1">
         <h3 className="font-extrabold">{cartItem?.title}</h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-          <span>Br{effectivePrice.toFixed(2)} each</span>
+          <span>{formatPrice(effectivePrice)} each</span>
           {hasSale && (
-            <span className="line-through">Br{Number(cartItem.price).toFixed(2)}</span>
+            <span className="line-through">{formatPrice(cartItem.price)}</span>
           )}
         </div>
         <div className="flex items-center gap-2 mt-1">
@@ -127,7 +127,7 @@ function UserCartItemsContent({ cartItem }) {
       </div>
       <div className="flex flex-col items-end">
         <p className="font-semibold">
-          Br{(effectivePrice * cartItem?.quantity).toFixed(2)}
+          {formatPrice(effectivePrice * cartItem?.quantity)}
         </p>
         <Button
           type="button"

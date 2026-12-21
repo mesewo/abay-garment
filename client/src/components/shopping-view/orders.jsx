@@ -20,6 +20,7 @@ import {
 import { Badge } from "../ui/badge";
 import axios from "axios";
 import { useToast } from "@/components/ui/use-toast";
+import { formatPrice } from "@/lib/utils";
 
 function ShoppingOrders() {
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
@@ -122,7 +123,7 @@ function ShoppingOrders() {
                           {orderItem?.paymentStatus || "pending"}
                         </Badge>
                       </TableCell>
-                      <TableCell>Br{orderItem?.totalAmount}</TableCell>
+                      <TableCell>{formatPrice(orderItem?.totalAmount)}</TableCell>
                       <TableCell className="flex gap-2">
                         <Button onClick={() => handleFetchOrderDetails(orderItem?._id)}>
                           View Details

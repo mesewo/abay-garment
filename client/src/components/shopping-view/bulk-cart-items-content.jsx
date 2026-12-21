@@ -6,7 +6,7 @@ import {
   deleteBulkCartItem,
 } from "@/store/shop/bulkcart-slice";
 import { useToast } from "../ui/use-toast";
-import { getEffectivePrice } from "@/lib/utils";
+import { formatPrice, getEffectivePrice } from "@/lib/utils";
 
 const MIN_BULK_QUANTITY = 10;
 
@@ -86,9 +86,9 @@ function BulkCartItemsContent({ cartItem }) {
           {cartItem?.title}
         </h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-          <span>Br{effectivePrice.toFixed(2)} each</span>
+          <span>{formatPrice(effectivePrice)} each</span>
           {hasSale && (
-            <span className="line-through">Br{Number(cartItem.price).toFixed(2)}</span>
+            <span className="line-through">{formatPrice(cartItem.price)}</span>
           )}
         </div>
         <div className="flex items-center gap-2 mt-1">
@@ -120,7 +120,7 @@ function BulkCartItemsContent({ cartItem }) {
       </div>
       <div className="flex flex-col items-end">
         <p className="font-semibold text-gray-800 dark:text-gray-100">
-          Br{(effectivePrice * cartItem?.quantity).toFixed(2)}
+          {formatPrice(effectivePrice * cartItem?.quantity)}
         </p>
         <Button
           type="button"
