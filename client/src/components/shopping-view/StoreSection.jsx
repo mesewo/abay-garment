@@ -3,20 +3,21 @@ import { Button } from "@/components/ui/button";
 import ShoppingProductTile from "./product-tile";
 
 function StoreSection({ 
-  storeName, 
+  storeName,
+  storeId,
   bgImageUrl, 
   products = [], 
   handleGetProductDetails, 
-  handleAddtoCart 
+  handleAddToCart 
 }) {
   const navigate = useNavigate();
 
   if (!products.length) return null;
 
   return (
-    <div className="mb-16 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+    <div className="mb-16 rounded-xl border border-gray-100 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
       <div
-        className="relative h-64 w-full rounded-lg overflow-hidden mb-8 shadow-md"
+        className="relative mb-8 h-48 w-full overflow-hidden rounded-lg shadow-md sm:h-64"
         style={{
           backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('${bgImageUrl}')`,
           backgroundSize: "cover",
@@ -35,7 +36,7 @@ function StoreSection({
             key={productItem._id}
             handleGetProductDetails={handleGetProductDetails}
             product={productItem}
-            handleAddtoCart={handleAddtoCart}
+            handleAddToCart={handleAddToCart}
           />
         ))}
       </div>
@@ -44,7 +45,7 @@ function StoreSection({
           <Button 
             variant="outline"
             className="border-primary text-primary hover:bg-primary/10"
-            onClick={() => navigate(`/shop/store/${storeName}`)}
+            onClick={() => navigate(`/shop/store/${storeId || storeName}`)}
           >
             View All {storeName} Products
           </Button>
