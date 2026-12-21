@@ -1,12 +1,21 @@
+import { useState } from "react";
 import { Card, CardContent } from "../ui/card";
 import { brandOptionsMap, categoryOptionsMap } from "@/config";
 import { Badge } from "../ui/badge";
-import { Heart, Star } from "lucide-react";
+import { Heart, ImageOff, ShoppingCart, Star } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { getEffectivePrice } from "@/lib/utils";
+import {
+  cn,
+  formatPrice,
+  getDiscountPercent,
+  getEffectivePrice,
+} from "@/lib/utils";
 import { Button } from "../ui/button";
-import { addWishlistProduct, removeWishlistProduct } from "@/store/shop/wishlist-slice";
+import {
+  addWishlistProduct,
+  removeWishlistProduct,
+} from "@/store/shop/wishlist-slice";
 import { useToast } from "../ui/use-toast";
 
 // Helper to render stars
@@ -18,24 +27,27 @@ function renderStars(rating) {
       stars.push(
         <Star
           key={i}
-          className="w-5 h-5 text-yellow-400 inline"
+          className="h-3.5 w-3.5 text-amber-400"
           fill="currentColor"
+          aria-hidden="true"
         />
       );
     } else if (i - 0.5 === rounded) {
       stars.push(
         <Star
           key={i}
-          className="w-5 h-5 text-yellow-400 inline"
+          className="h-3.5 w-3.5 text-amber-400"
           style={{ clipPath: "inset(0 50% 0 0)" }}
           fill="currentColor"
+          aria-hidden="true"
         />
       );
     } else {
       stars.push(
         <Star
           key={i}
-          className="w-5 h-5 text-gray-300 dark:text-gray-600 inline"
+          className="h-3.5 w-3.5 text-gray-300 dark:text-gray-600"
+          aria-hidden="true"
         />
       );
     }
@@ -43,14 +55,23 @@ function renderStars(rating) {
   return stars;
 }
 
-function ShoppingProductTile({ product, handleGetProductDetails }) {
+function ShoppingProductTile({
+  product,
+  handleGetProductDetails,
+  handleAddToCart,
+}) {
   const { feedbackList } = useSelector((state) => state.shopFeedback);
   const { user } = useSelector((state) => state.auth);
   const wishlist = useSelector((state) => state.wishlist);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const isWishlisted = wishlist.products.some((item) => String(item._id) === String(product?._id));
+  const [imageError, setImageError] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+
+  const isWishlisted = wishlist.products.some(
+    (item) => String(item._id) === String(product?._id)
+  );
 
   async function handleWishlistClick(event) {
     event.stopPropagation();
@@ -65,13 +86,29 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
           ? removeWishlistProduct(product._id)
           : addWishlistProduct(product._id)
       ).unwrap();
-      toast({ title: isWishlisted ? "Removed from wishlist" : "Added to wishlist" });
+      toast({
+        title: isWishlisted ? "Removed from wishlist" : "Added to wishlist",
+      });
     } catch (error) {
       toast({
         title: "Wishlist could not be updated",
         description: error?.message || String(error),
         variant: "destructive",
       });
+    }
+  }
+
+  function openDetails() {
+    handleGetProductDetails?.(product?._id);
+  }
+
+  async function handleAddToCartClick() {
+    if (stock === 0 || isAdding || !handleAddToCart) return;
+    setIsAdding(true);
+    try {
+      await Promise.resolve(handleAddToCart(product?._id));
+    } finally {
+      setIsAdding(false);
     }
   }
 
@@ -83,15 +120,22 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
       )
     : [];
 
-  const avgRating =
-    approvedFeedback.length > 0
-      ? approvedFeedback.reduce((sum, item) => sum + item.rating, 0) /
-        approvedFeedback.length
-      : 0;
-
   const feedbackCount = approvedFeedback.length;
+  const computedRating =
+    feedbackCount > 0
+      ? approvedFeedback.reduce((sum, item) => sum + item.rating, 0) /
+        feedbackCount
+      : 0;
+  const storedRating = Number(product?.averageReview) || 0;
+  const avgRating =
+    computedRating > 0 ? computedRating : Math.min(5, Math.max(0, storedRating));
+
+  const originalPrice = Number(product?.price);
   const effectivePrice = getEffectivePrice(product);
-  const hasSale = effectivePrice > 0 && effectivePrice !== Number(product?.price);
+  const hasSale = effectivePrice > 0 && effectivePrice !== originalPrice;
+  const discountPercent = hasSale
+    ? getDiscountPercent(originalPrice, effectivePrice)
+    : 0;
 
   const stock =
     typeof product?.totalStock === "number"
@@ -101,85 +145,140 @@ function ShoppingProductTile({ product, handleGetProductDetails }) {
       : typeof product?.stock === "number"
       ? product.stock
       : null;
+  const isOutOfStock = stock === 0;
+  const isLowStock = stock !== null && stock > 0 && stock < 10;
+
+  const categoryLabel =
+    categoryOptionsMap[product?.category] || product?.category || "";
+  const brandLabel = brandOptionsMap[product?.brand] || product?.brand || "";
 
   return (
-    <Card className="w-full max-w-sm mx-auto shadow-md hover:shadow-xl transition-shadow duration-300 rounded-xl overflow-hidden group bg-white dark:bg-gray-800 dark:text-white">
-      <div
-        onClick={() => handleGetProductDetails(product?._id)}
-        className="cursor-pointer"
-      >
-        <div className="relative overflow-hidden">
-          <img
-            src={product?.image}
-            alt={product?.title || "Product image"}
-            className="w-full h-[280px] object-cover rounded-t-xl transform group-hover:scale-105 transition-transform duration-300"
+    <Card className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
+      <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
+        <button
+          type="button"
+          onClick={openDetails}
+          aria-label={`View details for ${product?.title || "product"}`}
+          className="block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          {imageError || !product?.image ? (
+            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-gray-400 sm:h-72">
+              <ImageOff className="h-8 w-8" aria-hidden="true" />
+              <span className="text-xs">Image unavailable</span>
+            </div>
+          ) : (
+            <img
+              src={product.image}
+              alt={product?.title || "Product image"}
+              loading="lazy"
+              onError={() => setImageError(true)}
+              className={cn(
+                "h-64 w-full object-cover transition-transform duration-500 group-hover:scale-105 sm:h-72",
+                isOutOfStock && "opacity-60 grayscale-[35%]"
+              )}
+            />
+          )}
+        </button>
+
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          {isOutOfStock ? (
+            <Badge variant="destructive" className="shadow-sm">
+              Out of stock
+            </Badge>
+          ) : (
+            <>
+              {discountPercent > 0 && (
+                <Badge className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-600">
+                  -{discountPercent}%
+                </Badge>
+              )}
+              {isLowStock && (
+                <Badge className="bg-amber-500 text-white shadow-sm hover:bg-amber-500">
+                  Only {stock} left
+                </Badge>
+              )}
+            </>
+          )}
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          aria-pressed={isWishlisted}
+          disabled={wishlist.status === "loading"}
+          className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90 text-gray-700 shadow-sm backdrop-blur hover:bg-white dark:bg-gray-900/80 dark:text-gray-100 dark:hover:bg-gray-900"
+          onClick={handleWishlistClick}
+        >
+          <Heart
+            className={cn(
+              "h-4 w-4",
+              isWishlisted && "fill-red-500 text-red-500"
+            )}
           />
-          {stock === 0 ? (
-            <Badge className="absolute top-3 left-3 bg-red-500 hover:bg-red-600 text-white shadow">
-              Out Of Stock
-            </Badge>
-          ) : stock > 0 && stock < 10 ? (
-            <Badge className="absolute top-3 left-3 bg-yellow-500 hover:bg-yellow-600 text-white shadow">
-              {`Only ${stock} left`}
-            </Badge>
-          ) : hasSale ? (
-            <Badge className="absolute top-3 left-3 bg-green-600 hover:bg-green-700 text-white shadow">
-              Sale
-            </Badge>
-          ) : null}
+        </Button>
+      </div>
+
+      <CardContent className="flex flex-1 flex-col p-4">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="truncate">{categoryLabel}</span>
+          <span className="truncate">{brandLabel}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={openDetails}
+          className="line-clamp-2 min-h-[2.75rem] text-left text-base font-semibold leading-snug text-card-foreground transition-colors hover:text-blue-700 dark:hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          {product?.title}
+        </button>
+
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-lg font-bold text-primary">
+            {formatPrice(hasSale ? effectivePrice : originalPrice)}
+          </span>
+          {hasSale && (
+            <span className="text-sm text-muted-foreground line-through">
+              {formatPrice(originalPrice)}
+            </span>
+          )}
+        </div>
+
+        <div
+          className="mt-2 flex items-center gap-1"
+          aria-label={
+            avgRating > 0
+              ? `Rated ${avgRating.toFixed(1)} out of 5${
+                  feedbackCount > 0 ? ` from ${feedbackCount} review${feedbackCount > 1 ? "s" : ""}` : ""
+                }`
+              : "No reviews yet"
+          }
+        >
+          <div className="flex items-center gap-0.5" aria-hidden="true">
+            {renderStars(avgRating)}
+          </div>
+          <span className="ml-1 truncate text-xs text-muted-foreground">
+            {avgRating > 0
+              ? feedbackCount > 0
+                ? `${avgRating.toFixed(1)} (${feedbackCount})`
+                : avgRating.toFixed(1)
+              : "No reviews yet"}
+          </span>
+        </div>
+
+        <div className="mt-auto pt-4">
           <Button
             type="button"
-            variant="outline"
-            size="icon"
-            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-            aria-pressed={isWishlisted}
-            disabled={wishlist.status === "loading"}
-            className="absolute right-3 top-3 rounded-full bg-white/90"
-            onClick={handleWishlistClick}
+            className="w-full"
+            disabled={isOutOfStock || isAdding}
+            onClick={handleAddToCartClick}
           >
-            <Heart className={`h-5 w-5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
+            <ShoppingCart className="mr-2 h-4 w-4" aria-hidden="true" />
+            {isOutOfStock ? "Out of stock" : isAdding ? "Adding..." : "Add to cart"}
           </Button>
         </div>
-        <CardContent className="p-4">
-          <h2 className="text-lg font-semibold mb-1 truncate">
-            {product?.title}
-          </h2>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-xs text-muted-foreground dark:text-gray-300">
-              {categoryOptionsMap[product?.category]}
-            </span>
-            <span className="text-xs text-muted-foreground dark:text-gray-300">
-              {brandOptionsMap[product?.brand]}
-            </span>
-          </div>
-          <div className="flex items-end gap-2 mb-2">
-            <span
-              className={`${
-                hasSale
-                  ? "line-through text-gray-400 dark:text-gray-500"
-                  : "text-primary"
-              } text-base font-semibold`}
-            >
-              Br{hasSale ? product?.price : effectivePrice}
-            </span>
-            {hasSale && (
-              <span className="text-base font-bold text-primary">
-                Br{effectivePrice}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1 mt-2">
-            {renderStars(avgRating)}
-            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
-              {feedbackCount > 0
-                ? `${avgRating.toFixed(1)} · ${feedbackCount} review${
-                    feedbackCount > 1 ? "s" : ""
-                  }`
-                : "No reviews"}
-            </span>
-          </div>
-        </CardContent>
-      </div>
+      </CardContent>
     </Card>
   );
 }

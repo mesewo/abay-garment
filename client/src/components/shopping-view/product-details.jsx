@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Separator } from "../ui/separator";
+import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
@@ -20,7 +21,11 @@ import { addFeedback, getFeedbackDetails } from "@/store/shop/feedback-slice";
 import { getAllOrdersByUserId } from "@/store/shop/order-slice";
 import { fetchStoreProductStock } from "@/store/shop/products-slice";
 import { useNavigate } from "react-router-dom";
-import { getEffectivePrice } from "@/lib/utils";
+import {
+  formatPrice,
+  getDiscountPercent,
+  getEffectivePrice,
+} from "@/lib/utils";
 
 const MIN_BULK_QUANTITY = 10; // Minimum quantity for bulk requests
 
@@ -33,6 +38,9 @@ function ProductDetailsDialog({
 }) {
   const effectivePrice = getEffectivePrice(productDetails);
   const hasSale = effectivePrice > 0 && effectivePrice !== Number(productDetails?.price);
+  const discountPercent = hasSale
+    ? getDiscountPercent(productDetails?.price, effectivePrice)
+    : 0;
   const [feedbackMsg, setFeedbackMsg] = useState("");
   const [rating, setRating] = useState(0);
   const dispatch = useDispatch();
@@ -64,9 +72,12 @@ function ProductDetailsDialog({
       );
       if (indexOfCurrentItem > -1) {
         const getQuantity = getCartItems[indexOfCurrentItem].quantity;
-        if (getQuantity + 1 > getTotalStock) {
+        if (
+          typeof getTotalStock === "number" &&
+          getQuantity + 1 > getTotalStock
+        ) {
           toast({
-            title: `Only ${getQuantity} quantity can be added for this item`,
+            title: `Only ${getTotalStock} available for this item`,
             variant: "destructive",
           });
           return;
@@ -170,6 +181,20 @@ function ProductDetailsDialog({
       navigate("/auth/login");
       return;
     }
+    if (rating < 1) {
+      toast({
+        title: "Please select a star rating first.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!feedbackMsg.trim()) {
+      toast({
+        title: "Please write a short review.",
+        variant: "destructive",
+      });
+      return;
+    }
     const userOrder = userOrders?.find((order) => {
       const items = order?.orderItems?.length
         ? order.orderItems
@@ -201,7 +226,7 @@ function ProductDetailsDialog({
         userId: user?.id,
         orderId: orderId,
         userName: user?.userName,
-        comment: feedbackMsg,
+        comment: feedbackMsg.trim(),
         rating: rating,
       })
     );
@@ -271,74 +296,89 @@ function ProductDetailsDialog({
       ? productDetails.totalStock
       : null;
 
+  const stockChipClass =
+    stock === 0
+      ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+      : stock !== null && stock < 10
+      ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300"
+      : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300";
+
   return (
     <Dialog open={open} onOpenChange={handleDialogClose}>
-      <DialogContent className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:p-12 max-w-[95vw] sm:max-w-[80vw] lg:max-w-[70vw]">
+      <DialogContent className="max-h-[92vh] w-[95vw] max-w-[95vw] gap-6 overflow-y-auto p-5 sm:max-w-[90vw] sm:p-8 md:grid-cols-2 lg:max-w-5xl lg:gap-10 lg:p-10">
         <DialogTitle className="sr-only">
           {productDetails?.title || "Product details"}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          Product details, pricing, availability, and purchase options.
+          Product details, pricing, availability, purchase options, and customer
+          reviews.
         </DialogDescription>
-        {/* Close Button */}
-        <button
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
-          onClick={handleDialogClose}
-          aria-label="Close"
-        >
-          {/* <X size={24} /> */}
-        </button>
 
         {/* Product Image */}
-        <div className="relative overflow-hidden rounded-lg shadow-sm bg-white flex items-center justify-center">
+        <div className="relative flex items-center justify-center overflow-hidden rounded-xl bg-gray-50 shadow-sm dark:bg-gray-900">
           <img
             src={productDetails?.image}
             alt={productDetails?.title || "Product image"}
             width={600}
             height={600}
-            className="aspect-square w-full object-cover"
+            className="aspect-square w-full rounded-xl object-cover"
           />
         </div>
         {/* Product Info & Actions */}
-        <div className="flex flex-col h-full">
+        <div className="flex h-full flex-col">
           <div>
-            <h1 className="text-3xl font-extrabold mb-2">
+            <h1 className="mb-2 text-2xl font-extrabold sm:text-3xl">
               {productDetails?.title}
             </h1>
-            <p className="text-muted-foreground text-lg mb-4">
+            <p className="mb-4 text-base leading-relaxed text-muted-foreground">
               {productDetails?.description}
             </p>
           </div>
-          <div className="flex items-center justify-between mb-2">
-            <p
-              className={`text-3xl font-bold text-primary ${
-                hasSale ? "line-through" : ""
-              }`}
-            >
-              Br{hasSale ? productDetails?.price : effectivePrice}
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="text-3xl font-bold text-primary">
+              {formatPrice(effectivePrice)}
             </p>
-            {hasSale ? (
-              <p className="text-2xl font-bold text-muted-foreground">
-                Br{effectivePrice}
-              </p>
-            ) : null}
+            {hasSale && (
+              <>
+                <p className="text-lg text-muted-foreground line-through">
+                  {formatPrice(productDetails?.price)}
+                </p>
+                {discountPercent > 0 && (
+                  <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                    Save {discountPercent}%
+                  </Badge>
+                )}
+              </>
+            )}
           </div>
-          <div className="flex items-center gap-2 mb-2">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-0.5">
               <StarRatingComponent rating={averageFeedback} />
             </div>
-            <span className="text-muted-foreground">
-              ({averageFeedback.toFixed(2)})
+            <span className="text-sm text-muted-foreground">
+              {approvedFeedback.length > 0
+                ? `${averageFeedback.toFixed(1)} · ${approvedFeedback.length} review${
+                    approvedFeedback.length > 1 ? "s" : ""
+                  }`
+                : "No reviews yet"}
             </span>
           </div>
           {/* Remaining Stock */}
           <div className="mb-4">
-            <span className="inline-block px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm font-medium">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${stockChipClass}`}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-current"
+                aria-hidden="true"
+              />
               {stock === 0
                 ? "Out of stock"
-                : stock > 0
-                ? `In stock: ${stock}`
-                : "Loading stock..."}
+                : stock !== null
+                ? stock < 10
+                  ? `Only ${stock} left in stock`
+                  : `In stock: ${stock}`
+                : "Connecting to store stock..."}
             </span>
           </div>
           {isBulk && (
@@ -380,58 +420,68 @@ function ProductDetailsDialog({
           </div>
           <Separator className="my-4" />
           {/* Feedback Section */}
-          <div className="max-h-[300px] overflow-auto mb-6">
-            <h2 className="text-xl font-bold mb-4">Feedback</h2>
-            <div className="grid gap-6">
+          <div className="mb-2 max-h-[320px] overflow-auto pr-1">
+            <h2 className="mb-4 text-lg font-bold">
+              Reviews ({approvedFeedback.length})
+            </h2>
+            <div className="grid gap-5">
               {approvedFeedback.length > 0 ? (
                 approvedFeedback.map((feedbackItem) => (
-                  <div className="flex gap-4" key={feedbackItem._id}>
-                    <Avatar className="w-10 h-10 border">
+                  <div className="flex gap-3" key={feedbackItem._id}>
+                    <Avatar className="h-9 w-9 border">
                       <AvatarFallback>
-                        {feedbackItem?.userName[0]?.toUpperCase()}
+                        {feedbackItem?.userName?.[0]?.toUpperCase() || "?"}
                       </AvatarFallback>
                     </Avatar>
                     <div className="grid gap-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-bold">{feedbackItem?.userName}</h3>
+                        <h3 className="text-sm font-semibold">
+                          {feedbackItem?.userName}
+                        </h3>
                       </div>
                       <div className="flex items-center gap-0.5">
                         <StarRatingComponent rating={feedbackItem?.rating} />
                       </div>
-                      <p className="text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {feedbackItem.comment}
                       </p>
                     </div>
                   </div>
                 ))
               ) : (
-                <h1 className="text-muted-foreground">No Feedback</h1>
+                <p className="text-sm text-muted-foreground">
+                  No reviews yet. Be the first to share your experience.
+                </p>
               )}
             </div>
-            <div className="mt-10 flex-col flex gap-2">
-              <Label>Write feedback</Label>
-              <div className="flex gap-1">
-                <StarRatingComponent
-                  rating={rating}
-                  handleRatingChange={handleRatingChange}
-                />
-              </div>
-              <Input
-                name="feedbackMsg"
-                value={feedbackMsg}
-                onChange={(event) => setFeedbackMsg(event.target.value)}
-                placeholder="Write feedback..."
+          </div>
+          <div className="mt-4 flex flex-col gap-2">
+            <Label htmlFor="feedbackMsg">Write a review</Label>
+            <div className="flex gap-1">
+              <StarRatingComponent
+                rating={rating}
+                handleRatingChange={handleRatingChange}
               />
-              <Button
-                onClick={handleAddFeedback}
-                disabled={feedbackMsg.trim() === ""}
-              >
-                Submit
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                Your feedback will be visible after approval.
-              </span>
             </div>
+            <Input
+              id="feedbackMsg"
+              name="feedbackMsg"
+              value={feedbackMsg}
+              maxLength={500}
+              onChange={(event) => setFeedbackMsg(event.target.value)}
+              placeholder="Share your experience with this product..."
+            />
+            <Button
+              onClick={handleAddFeedback}
+              disabled={rating < 1 || feedbackMsg.trim() === ""}
+            >
+              Submit review
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {rating < 1
+                ? "Select a star rating and write a short review to submit."
+                : "Your review will be visible after approval."}
+            </span>
           </div>
         </div>
       </DialogContent>
