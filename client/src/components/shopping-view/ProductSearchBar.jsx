@@ -19,13 +19,13 @@ export default function ProductSearchBar() {
     <form
       onSubmit={handleSubmit}
       role="search"
-      className="mx-auto mt-7 flex w-full max-w-xl gap-2 rounded-xl bg-white p-2 shadow-lg ring-1 ring-black/5 dark:ring-white/10"
+      className="mt-7 flex w-full max-w-lg gap-2 rounded-md border border-input bg-card p-1.5 focus-within:ring-2 focus-within:ring-ring"
     >
       <Input
         value={keyword}
         maxLength={50}
         onChange={(event) => setKeyword(event.target.value)}
-        placeholder="Search products..."
+        placeholder="Search shirts, dresses, uniforms"
         aria-label="Search products"
         className="h-10 border-0 bg-transparent text-gray-900 shadow-none placeholder:text-gray-500 focus-visible:ring-0 dark:bg-transparent dark:text-gray-100 dark:placeholder:text-gray-400"
       />

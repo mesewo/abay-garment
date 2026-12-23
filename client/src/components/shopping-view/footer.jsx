@@ -1,15 +1,16 @@
-import React from "react";
 import StoreLocationsMap from "./StoreLocationsMap";
 
 function ShoppingFooter() {
   return (
-    <footer className="bg-gray-900 text-white py-10">
+    <footer className="bg-primary text-primary-foreground">
+      <div className="tilet" />
+      <div className="py-12">
       <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Company Info */}
         <div>
-          <h2 className="text-xl font-semibold mb-4">Abay Garment</h2>
-          <p className="text-sm mb-2">
-            We are a leading garment factory based in Gondar, Ethiopia.
+          <h2 className="mb-4 font-display text-xl">Abay Garment</h2>
+          <p className="mb-2 text-sm">
+            We are a garment factory based in Gondar, Ethiopia.
           </p>
           <p className="text-sm">
             Kebele 17, Industrial Zone, Gondar, Ethiopia
@@ -20,16 +21,16 @@ function ShoppingFooter() {
 
         {/* Business Hours & Social */}
         <div>
-          <h2 className="text-xl font-semibold mb-4">Business Hours</h2>
-          <p className="text-sm mb-2">Mon–Sat: 8:00 AM – 5:00 PM</p>
-          <h2 className="text-xl font-semibold mt-6 mb-4">Follow Us</h2>
+          <h2 className="mb-4 font-display text-xl">Business hours</h2>
+          <p className="mb-2 text-sm">Monday to Saturday, 8:00 AM to 5:00 PM</p>
+          <h2 className="mb-4 mt-6 font-display text-xl">Follow us</h2>
           <div className="flex flex-col items-start gap-3">
             {/* Facebook Icon Link */}
             <a
               href="https://web.facebook.com/p/Abay-Garment-Company-Gondar-100064149995812/"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-blue-400 hover:text-blue-500 transition-colors"
+              className="flex items-center gap-2 text-primary-foreground/80 transition-colors hover:text-gold"
               aria-label="Facebook"
             >
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
@@ -41,7 +42,7 @@ function ShoppingFooter() {
               href="https://t.me/abaygarmentverified"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-blue-400 hover:text-blue-500 transition-colors"
+              className="flex items-center gap-2 text-primary-foreground/80 transition-colors hover:text-gold"
               aria-label="Telegram"
             >
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
@@ -56,8 +57,9 @@ function ShoppingFooter() {
         </div>
       </div>
 
-      <div className="mt-10 text-center text-sm text-gray-400">
+      <div className="container mx-auto mt-10 border-t border-primary-foreground/15 px-4 pt-6 text-sm text-primary-foreground/70">
         &copy; {new Date().getFullYear()} Abay Garment. All rights reserved.
+      </div>
       </div>
     </footer>
   );

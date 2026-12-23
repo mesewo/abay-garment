@@ -102,7 +102,7 @@ function ShoppingHome() {
   }, [dispatch]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-950 dark:to-black">
+    <div className="flex min-h-screen flex-col bg-background">
       <div className="container mx-auto px-4 pt-6">
         <HeroCarousel slides={featureImageList} />
       </div>
@@ -123,25 +123,23 @@ function ShoppingHome() {
       />
 
       {/* Bulk Request Section */}
+      <div className="tilet" />
       <section
         id="bulk-orders"
-        className="scroll-mt-24 bg-gradient-to-br from-indigo-100 to-blue-200 py-16 dark:from-gray-900 dark:to-black"
+        className="scroll-mt-24 bg-primary py-16 text-primary-foreground"
       >
         <div className="container mx-auto px-4">
           <div className="mx-auto max-w-4xl">
             <div className="mb-10 text-center">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-700 dark:text-indigo-300">
-                Wholesale
-              </p>
-              <h2 className="mb-2 text-2xl font-bold text-gray-800 dark:text-white sm:text-3xl">
-                Bulk &amp; Corporate Orders
+              <h2 className="mb-2 font-display text-3xl">
+                Bulk and corporate orders
               </h2>
-              <p className="mx-auto max-w-2xl text-gray-700 dark:text-gray-300">
+              <p className="mx-auto max-w-2xl text-primary-foreground/80">
                 Special pricing and dedicated support for large quantity
                 purchases
               </p>
             </div>
-            <Card className="w-full overflow-hidden border-blue-200 shadow-lg transition-shadow duration-300 hover:shadow-2xl dark:border-gray-700">
+            <Card className="w-full overflow-hidden border-primary-foreground/15 bg-primary text-primary-foreground">
               <CardContent className="flex flex-col p-0 md:flex-row">
                 <div className="h-56 md:h-auto md:w-1/2">
                   <img
@@ -151,11 +149,11 @@ function ShoppingHome() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="flex flex-col justify-center bg-gradient-to-r from-blue-600 to-indigo-700 p-8 text-white md:w-1/2 dark:from-gray-800 dark:to-gray-900">
+                <div className="flex flex-col justify-center p-8 md:w-1/2">
                   <h3 className="mb-3 text-2xl font-bold">
                     Request Bulk Products
                   </h3>
-                  <p className="mb-6 text-blue-100 dark:text-gray-300">
+                  <p className="mb-6 text-primary-foreground/80">
                     Get wholesale pricing and priority processing when ordering
                     in large quantities. Perfect for businesses, events, and
                     organizations.
@@ -170,7 +168,7 @@ function ShoppingHome() {
                   </ul>
                   <Button
                     onClick={() => navigate("/shop/bulk-request")}
-                    className="mt-2 w-full bg-white px-8 py-6 text-base font-bold text-blue-700 hover:bg-blue-50 md:w-auto"
+                    className="mt-2 w-full bg-primary-foreground px-8 py-6 text-base font-bold text-primary hover:bg-primary-foreground/90 md:w-auto"
                     size="lg"
                   >
                     Request Bulk Order

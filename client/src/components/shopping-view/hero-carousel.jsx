@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, ShieldCheck, Truck } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProductSearchBar from "./ProductSearchBar";
 import { cn } from "@/lib/utils";
@@ -25,8 +25,8 @@ function usePrefersReducedMotion() {
 
 function HeroCarousel({
   slides = [],
-  title = "Welcome to Abay Garment Shopping",
-  subtitle = "Discover quality products, bulk deals, and more from Ethiopia’s leading industrial group.",
+  title = "Cloth cut in Gondar, worn across Ethiopia.",
+  subtitle = "Clothing for men, women and kids from the Abay Garment factory. Choose a store to shop, or order in bulk for your team.",
 }) {
   const validSlides = (slides || []).filter((slide) => slide?.image);
   const slideCount = validSlides.length;
@@ -59,109 +59,92 @@ function HeroCarousel({
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className="relative h-[500px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 shadow-xl sm:h-[520px] md:rounded-3xl lg:h-[560px]"
+      className="grid items-center gap-10 bg-background py-10 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16"
     >
-      {slideCount > 0 ? (
-        validSlides.map((slide, index) => (
-          <img
-            src={slide.image}
-            key={slide._id || slide.image || index}
-            aria-hidden={index !== currentSlide}
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover transition-all duration-1000",
-              index === currentSlide ? "scale-100 opacity-100" : "scale-105 opacity-0"
-            )}
-            alt={slide?.title || `Promotional banner ${index + 1}`}
-          />
-        ))
-      ) : (
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-          <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-blue-500/30 blur-3xl" />
-          <div className="absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-indigo-400/25 blur-3xl" />
-          <div className="absolute right-1/4 top-1/3 h-48 w-48 rounded-full bg-sky-300/20 blur-2xl" />
-        </div>
-      )}
-
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-10 bg-gradient-to-r from-black/75 via-black/45 to-black/10"
-      />
-
-      <div className="relative z-20 mx-auto flex h-full max-w-5xl flex-col items-center justify-center px-4 pb-10 text-center sm:px-8 sm:pb-8">
-        <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-blue-50 backdrop-blur-sm">
-          <ShieldCheck className="h-4 w-4" />
-          Factory-direct quality
-        </span>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-lg sm:text-4xl lg:text-5xl">
+      <div>
+        <h1 className="font-display text-4xl leading-[1.08] text-primary sm:text-5xl lg:text-6xl">
           {title}
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-base font-medium text-blue-100 sm:text-lg lg:text-xl">
+        <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
           {subtitle}
         </p>
-
-        <div className="mt-2 w-full">
-          <ProductSearchBar />
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <Button asChild size="lg" className="bg-[#ffffff] text-blue-800 hover:bg-blue-50 hover:text-blue-900">
+        <ProductSearchBar />
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button asChild size="lg">
             <a href="#stores">Shop by store</a>
           </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          >
-            <a href="#bulk-orders">
-              <Truck className="mr-2 h-4 w-4" />
-              Bulk &amp; corporate orders
-            </a>
+          <Button asChild size="lg" variant="outline">
+            <a href="#bulk-orders">Bulk &amp; corporate orders</a>
           </Button>
         </div>
       </div>
 
-      {slideCount > 1 && (
-        <>
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Previous slide"
-            onClick={() => goToSlide(currentSlide - 1)}
-            className="absolute left-3 top-1/2 z-30 hidden -translate-y-1/2 rounded-full bg-white/90 text-gray-900 shadow-md hover:bg-white sm:left-5 sm:inline-flex"
-          >
-            <ChevronLeftIcon className="h-5 w-5" />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Next slide"
-            onClick={() => goToSlide(currentSlide + 1)}
-            className="absolute right-3 top-1/2 z-30 hidden -translate-y-1/2 rounded-full bg-white/90 text-gray-900 shadow-md hover:bg-white sm:right-5 sm:inline-flex"
-          >
-            <ChevronRightIcon className="h-5 w-5" />
-          </Button>
-          <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/30 px-2 py-1 backdrop-blur-sm">
-            {validSlides.map((slide, index) => (
-              <button
+      <div>
+        <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-secondary sm:aspect-[5/6]">
+          {slideCount === 0 ? (
+            <div className="flex h-full items-center justify-center font-display text-7xl text-primary/15">
+              አባይ
+            </div>
+          ) : (
+            validSlides.map((slide, index) => (
+              <img
+                src={slide.image}
                 key={slide._id || slide.image || index}
-                type="button"
-                onClick={() => goToSlide(index)}
-                aria-label={`Go to slide ${index + 1} of ${slideCount}`}
-                aria-current={index === currentSlide ? "true" : undefined}
-                className="flex h-6 items-center justify-center px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                aria-hidden={index !== currentSlide}
+                className={cn(
+                  "absolute inset-0 h-full w-full object-cover transition-opacity duration-700 motion-reduce:transition-none",
+                  index === currentSlide ? "opacity-100" : "opacity-0"
+                )}
+                alt={slide?.title || `Abay Garment collection, picture ${index + 1}`}
+                loading={index === 0 ? "eager" : "lazy"}
+              />
+            ))
+          )}
+        </div>
+        {slideCount > 1 && (
+          <div className="mt-3 flex items-center justify-between">
+            <div className="flex gap-1">
+              {validSlides.map((slide, index) => (
+                <button
+                  key={slide._id || slide.image || index}
+                  type="button"
+                  onClick={() => goToSlide(index)}
+                  aria-label={`Show picture ${index + 1} of ${slideCount}`}
+                  aria-current={index === currentSlide ? "true" : undefined}
+                  className="group py-3"
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 w-8 rounded-sm transition-colors",
+                      index === currentSlide
+                        ? "bg-primary"
+                        : "bg-border group-hover:bg-muted-foreground"
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Previous picture"
+                onClick={() => goToSlide(currentSlide - 1)}
               >
-                <span
-                  className={cn(
-                    "block h-2 rounded-full transition-all duration-300",
-                    index === currentSlide ? "w-6 bg-white" : "w-2 bg-white/50"
-                  )}
-                />
-              </button>
-            ))}
+                <ChevronLeftIcon className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Next picture"
+                onClick={() => goToSlide(currentSlide + 1)}
+              >
+                <ChevronRightIcon className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
-        </>
-      )}
+        )}
+      </div>
     </section>
   );
 }

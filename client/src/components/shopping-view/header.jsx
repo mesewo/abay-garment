@@ -59,7 +59,7 @@ function MenuItems({ mobile = false, onNavigate }) {
 
   return (
     <nav
-      aria-label="Main navigation"
+      aria-label="Main"
       className={cn(
         mobile ? "flex flex-col gap-1" : "flex items-center gap-1"
       )}
@@ -73,10 +73,10 @@ function MenuItems({ mobile = false, onNavigate }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              "py-2 text-left text-sm font-medium underline-offset-8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               active
-                ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-                : "text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white",
+                ? "text-foreground decoration-gold decoration-2 underline"
+                : "text-foreground/80 hover:text-foreground hover:underline hover:decoration-gold hover:decoration-2",
               mobile && "block w-full px-4 py-2.5 text-base"
             )}
           >
@@ -367,7 +367,7 @@ function ShoppingHeader() {
   }, [dispatch, toast, user?.id, user?.role]);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-blue-100 bg-white/90 backdrop-blur-md transition-colors dark:border-gray-800 dark:bg-gray-950/90">
+    <header className="sticky top-0 z-40 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
       <div className="container mx-auto flex h-16 items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-2">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -404,21 +404,12 @@ function ShoppingHeader() {
 
           <Link
             to="/"
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex items-baseline gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="Abay Garment, home"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-sm font-extrabold text-white shadow-sm"
-            >
-              AG
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="text-base font-extrabold tracking-tight text-gray-900 dark:text-white">
-                Abay Garment
-              </span>
-              <span className="mt-0.5 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:block">
-                Shop online
-              </span>
+            <span className="font-display text-2xl leading-none text-primary">አባይ</span>
+            <span className="text-sm font-semibold tracking-tight text-foreground">
+              Abay Garment
             </span>
           </Link>
         </div>
@@ -431,6 +422,7 @@ function ShoppingHeader() {
           <HeaderRightContent />
         </div>
       </div>
+      <div className="tilet-thin" />
     </header>
   );
 }

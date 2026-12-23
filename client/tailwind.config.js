@@ -17,7 +17,15 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['"Hanken Grotesk"', '"Noto Sans Ethiopic"', "system-ui", "sans-serif"],
+        display: ['"Young Serif"', '"Noto Sans Ethiopic"', "Georgia", "serif"],
+      },
       colors: {
+        gold: "hsl(var(--gold))",
+        highland: "hsl(var(--highland))",
+        nile: "hsl(var(--nile))",
+        clay: "hsl(var(--clay))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

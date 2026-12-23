@@ -11,7 +11,7 @@ function StoreCard({ store, onSelect }) {
       type="button"
       onClick={() => onSelect?.(store)}
       aria-label={`Browse ${store?.name || "store"}`}
-      className="group relative block h-64 w-full overflow-hidden rounded-2xl border border-transparent bg-white text-left shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-gray-900 sm:h-80"
+      className="group relative block h-64 w-full overflow-hidden rounded-lg border border-border bg-card text-left transition-colors hover:border-nile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:h-80"
     >
       {hasImage ? (
         <img
@@ -23,7 +23,7 @@ function StoreCard({ store, onSelect }) {
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-100 via-sky-50 to-indigo-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">
-          <Store className="h-16 w-16 text-blue-300 dark:text-gray-700" aria-hidden="true" />
+          <Store className="h-16 w-16 text-primary/20" aria-hidden="true" />
         </div>
       )}
 
@@ -40,7 +40,7 @@ function StoreCard({ store, onSelect }) {
             </p>
           )}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/95 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition-colors group-hover:bg-white">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-card px-4 py-2 text-sm font-semibold text-nile transition-colors group-hover:bg-primary-foreground">
           Visit
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
@@ -55,15 +55,12 @@ function StoreShowcase({ stores = [], status = "idle", onSelectStore }) {
   return (
     <section
       id="stores"
-      className="scroll-mt-24 bg-gradient-to-b from-blue-50/80 to-white py-14 dark:from-gray-900 dark:to-gray-950"
+      className="scroll-mt-24 bg-background py-14"
     >
       <div className="container mx-auto px-4">
         <div className="mb-8 text-center">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
-            Visit us
-          </p>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
-            Our Stores
+          <h2 className="font-display text-3xl text-primary md:text-4xl">
+            Our stores
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
             Browse products available at each Abay Garment store.

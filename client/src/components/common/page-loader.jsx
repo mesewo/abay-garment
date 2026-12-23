@@ -16,11 +16,11 @@ export default function PageLoader() {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-screen flex-col items-center justify-center gap-5 bg-gray-50 px-6 text-center dark:bg-gray-900"
+      className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6 text-center"
     >
-      <div className="h-14 w-14 animate-spin rounded-full border-4 border-gray-200 border-t-gray-900 dark:border-gray-700 dark:border-t-white" />
-      <p className="text-lg font-semibold text-gray-900 dark:text-white">Abay Garment</p>
-      <p className="max-w-xs text-sm text-gray-500 dark:text-gray-400">
+      <p className="font-display text-5xl text-primary">አባይ</p>
+      <div className="tilet w-40 animate-pulse motion-reduce:animate-none" />
+      <p className="max-w-xs text-sm text-muted-foreground">
         {slow
           ? "Waking up the server. The first visit can take up to a minute, please wait."
           : "Loading..."}

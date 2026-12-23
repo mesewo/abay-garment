@@ -36,15 +36,12 @@ function FeaturedProducts({
   return (
     <section
       id="featured"
-      className="scroll-mt-24 bg-white py-14 dark:bg-gray-950"
+      className="scroll-mt-24 bg-background py-14"
     >
       <div className="container mx-auto px-4">
         <div className="mb-8 text-center">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
-            Shop now
-          </p>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
-            Featured Products
+          <h2 className="font-display text-3xl text-primary md:text-4xl">
+            Featured products
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
             Quality garments and more, straight from Abay Garment.
