@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Card, CardContent } from "../ui/card";
-import { brandOptionsMap, categoryOptionsMap } from "@/config";
 import { Badge } from "../ui/badge";
 import { Heart, ImageOff, ShoppingCart, Star } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -27,7 +26,7 @@ function renderStars(rating) {
       stars.push(
         <Star
           key={i}
-          className="h-3.5 w-3.5 text-amber-400"
+          className="h-3.5 w-3.5 text-primary"
           fill="currentColor"
           aria-hidden="true"
         />
@@ -36,7 +35,7 @@ function renderStars(rating) {
       stars.push(
         <Star
           key={i}
-          className="h-3.5 w-3.5 text-amber-400"
+          className="h-3.5 w-3.5 text-primary"
           style={{ clipPath: "inset(0 50% 0 0)" }}
           fill="currentColor"
           aria-hidden="true"
@@ -148,12 +147,8 @@ function ShoppingProductTile({
   const isOutOfStock = stock === 0;
   const isLowStock = stock !== null && stock > 0 && stock < 10;
 
-  const categoryLabel =
-    categoryOptionsMap[product?.category] || product?.category || "";
-  const brandLabel = brandOptionsMap[product?.brand] || product?.brand || "";
-
   return (
-    <Card className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
+    <Card className="group flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card">
       <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
         <button
           type="button"
@@ -182,18 +177,18 @@ function ShoppingProductTile({
 
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {isOutOfStock ? (
-            <Badge variant="destructive" className="shadow-sm">
+            <Badge variant="destructive">
               Out of stock
             </Badge>
           ) : (
             <>
               {discountPercent > 0 && (
-                <Badge className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-600">
+                <Badge className="bg-primary text-primary-foreground hover:bg-primary">
                   -{discountPercent}%
                 </Badge>
               )}
               {isLowStock && (
-                <Badge className="bg-amber-500 text-white shadow-sm hover:bg-amber-500">
+                <Badge variant="secondary">
                   Only {stock} left
                 </Badge>
               )}
@@ -221,11 +216,6 @@ function ShoppingProductTile({
       </div>
 
       <CardContent className="flex flex-1 flex-col p-4">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          <span className="truncate">{categoryLabel}</span>
-          <span className="truncate">{brandLabel}</span>
-        </div>
-
         <button
           type="button"
           onClick={openDetails}

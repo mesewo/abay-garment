@@ -262,7 +262,7 @@ function StorePage() {
                       key={productItem._id || productItem.id}
                       product={productItem}
                       handleGetProductDetails={handleGetProductDetails}
-                      handleAddtoCart={handleAddtoCart}
+                      handleAddToCart={handleAddtoCart}
                     />
                   ))
                 ) : (

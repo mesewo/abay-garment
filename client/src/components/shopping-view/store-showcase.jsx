@@ -22,20 +22,18 @@ function StoreCard({ store, onSelect }) {
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-100 via-sky-50 to-indigo-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">
-          <Store className="h-16 w-16 text-primary/20" aria-hidden="true" />
+        <div className="flex h-full w-full items-center justify-center bg-muted">
+          <Store className="h-16 w-16 text-muted-foreground/40" aria-hidden="true" />
         </div>
       )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6">
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 border-t border-border bg-card/95 p-5 backdrop-blur-sm">
         <div className="min-w-0">
-          <h3 className="truncate text-2xl font-bold text-white drop-shadow-md sm:text-3xl">
+          <h3 className="truncate text-2xl font-bold text-foreground sm:text-3xl">
             {store.name}
           </h3>
           {store.description && (
-            <p className="mt-1 line-clamp-1 text-sm text-gray-200">
+            <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
               {store.description}
             </p>
           )}

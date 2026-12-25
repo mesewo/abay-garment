@@ -23,6 +23,7 @@ yarn-error.log*
 Thumbs.db
 
 # Tooling
+.opencode/
 client/lint-report.json
 coverage/
 .vercel/
