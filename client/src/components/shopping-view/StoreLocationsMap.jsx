@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 const FACTORY_LOCATION = {
   id: "factory",
   name: "Abay Garment Factory",
-  location: "Kebele 17, Industrial Zone, Gondar, Ethiopia",
+  location: "kebele 20, Industrial Zone, Gondar, Ethiopia",
 };
 
 function getLocationQuery(location) {
@@ -65,13 +65,19 @@ export default function StoreLocationsMap({
           coordinates: store.coordinates,
         }))),
     ],
-    [includeFactory, locationOverride, stores]
+    [includeFactory, locationOverride, stores],
   );
   const selectedLocation =
-    locations.find((location) => String(location.id || location._id) === selectedId) ||
-    locations[0];
+    locations.find(
+      (location) => String(location.id || location._id) === selectedId,
+    ) || locations[0];
   useEffect(() => {
-    if (locations.length && !locations.some((location) => String(location.id || location._id) === selectedId)) {
+    if (
+      locations.length &&
+      !locations.some(
+        (location) => String(location.id || location._id) === selectedId,
+      )
+    ) {
       setSelectedId(String(locations[0].id || locations[0]._id));
     }
   }, [locations, selectedId]);
@@ -97,11 +103,17 @@ export default function StoreLocationsMap({
           );
         })}
       </div>
-      {loading && <p className="text-sm text-muted-foreground">Loading store locations...</p>}
+      {loading && (
+        <p className="text-sm text-muted-foreground">
+          Loading store locations...
+        </p>
+      )}
       {error && <p className="text-sm text-destructive">{error}</p>}
       {selectedLocation ? (
         <>
-          <div className={`${mapHeightClassName} w-full overflow-hidden rounded-lg`}>
+          <div
+            className={`${mapHeightClassName} w-full overflow-hidden rounded-lg`}
+          >
             <iframe
               title={`${selectedLocation.name} map`}
               src={mapUrl}
@@ -122,7 +134,11 @@ export default function StoreLocationsMap({
           </a>
         </>
       ) : (
-        !loading && <p className="text-sm text-muted-foreground">No store locations are available yet.</p>
+        !loading && (
+          <p className="text-sm text-muted-foreground">
+            No store locations are available yet.
+          </p>
+        )
       )}
     </section>
   );
