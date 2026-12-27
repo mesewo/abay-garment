@@ -991,3 +991,44 @@ describe("product form validation and request ownership", () => {
     expect(response.body.requests[0].requestedBy.role).toBe("buyer");
   });
 });
+
+describe("store availability on product endpoints", () => {
+  it("returns per-store availability with store names in product details", async () => {
+    const { product, store } = await createCatalogFixture({ stock: 7 });
+
+    const response = await request(app).get(`/api/shop/products/get/${product._id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.availability).toHaveLength(1);
+    expect(response.body.data.availability[0]).toMatchObject({
+      storeId: String(store._id),
+      storeName: store.name,
+      quantity: 7,
+    });
+  });
+
+  it("omits stores with no stock from availability", async () => {
+    const { product } = await createCatalogFixture({ stock: 0 });
+
+    const response = await request(app).get(`/api/shop/products/get/${product._id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.availability).toEqual([]);
+  });
+
+  it("adds storeStock and storeCount to the product list", async () => {
+    const { product } = await createCatalogFixture({ stock: 4 });
+
+    const response = await request(app).get("/api/shop/products/get");
+
+    expect(response.status).toBe(200);
+    const listed = response.body.data.find((p) => String(p._id) === String(product._id));
+    expect(listed.storeStock).toBe(4);
+    expect(listed.storeCount).toBe(1);
+  });
+
+  it("rejects a malformed product id", async () => {
+    const response = await request(app).get("/api/shop/products/get/not-an-id");
+    expect(response.status).toBe(400);
+  });
+});

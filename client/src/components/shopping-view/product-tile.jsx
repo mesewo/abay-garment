@@ -102,7 +102,11 @@ function ShoppingProductTile({
   }
 
   async function handleAddToCartClick() {
-    if (stock === 0 || isAdding || !handleAddToCart) return;
+    if (needsStoreChoice) {
+      openDetails();
+      return;
+    }
+    if (stock === 0 || isAdding) return;
     setIsAdding(true);
     try {
       await Promise.resolve(handleAddToCart(product?._id));
@@ -136,8 +140,15 @@ function ShoppingProductTile({
     ? getDiscountPercent(originalPrice, effectivePrice)
     : 0;
 
+  // Lists with no store context (home, search, landing) pass no add-to-cart
+  // handler: the customer must pick a store in the details dialog first.
+  const needsStoreChoice = !handleAddToCart;
+  const storeCount = Number(product?.storeCount) || 0;
+
   const stock =
-    typeof product?.totalStock === "number"
+    typeof product?.storeStock === "number"
+      ? product.storeStock
+      : typeof product?.totalStock === "number"
       ? product.totalStock
       : typeof product?.quantity === "number"
       ? product.quantity
@@ -187,7 +198,7 @@ function ShoppingProductTile({
                   -{discountPercent}%
                 </Badge>
               )}
-              {isLowStock && (
+              {isLowStock && !needsStoreChoice && (
                 <Badge variant="secondary">
                   Only {stock} left
                 </Badge>
@@ -257,6 +268,14 @@ function ShoppingProductTile({
           </span>
         </div>
 
+        {needsStoreChoice && !isOutOfStock && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {storeCount > 0
+              ? `Sold in ${storeCount} store${storeCount > 1 ? "s" : ""}`
+              : "Choose a store to see stock"}
+          </p>
+        )}
+
         <div className="mt-auto pt-4">
           <Button
             type="button"
@@ -265,7 +284,13 @@ function ShoppingProductTile({
             onClick={handleAddToCartClick}
           >
             <ShoppingCart className="mr-2 h-4 w-4" aria-hidden="true" />
-            {isOutOfStock ? "Out of stock" : isAdding ? "Adding..." : "Add to cart"}
+            {isOutOfStock
+              ? "Out of stock"
+              : needsStoreChoice
+              ? "Choose store"
+              : isAdding
+              ? "Adding..."
+              : "Add to cart"}
           </Button>
         </div>
       </CardContent>

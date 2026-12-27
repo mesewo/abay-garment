@@ -16,7 +16,8 @@ import { useToast } from "../ui/use-toast";
 import { setProductDetails } from "@/store/shop/products-slice";
 import { Label } from "../ui/label";
 import StarRatingComponent from "../common/star-rating";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Store as StoreIcon } from "lucide-react";
 import { addFeedback, getFeedbackDetails } from "@/store/shop/feedback-slice";
 import { getAllOrdersByUserId } from "@/store/shop/order-slice";
 import { fetchStoreProductStock } from "@/store/shop/products-slice";
@@ -45,6 +46,7 @@ function ProductDetailsDialog({
   const [rating, setRating] = useState(0);
   const dispatch = useDispatch();
   const [storeStock, setStoreStock] = useState(null);
+  const [selectedStoreId, setSelectedStoreId] = useState("");
   const { user } = useSelector((state) => state.auth);
   const { cartItems } = useSelector((state) => state.shopCart);
   const { feedbackDetails } = useSelector((state) => state.shopFeedback);
@@ -53,6 +55,32 @@ function ProductDetailsDialog({
   const { toast } = useToast();
   const { bulkCartItems } = useSelector((state) => state.bulkCart);
   const navigate = useNavigate();
+
+  // A store is either fixed by the page (store page, bulk page) or chosen
+  // here by the customer (home, search, landing: lists with no store context).
+  const needsStorePicker = !storeId && !isBulk;
+  const availability = useMemo(
+    () =>
+      Array.isArray(productDetails?.availability)
+        ? productDetails.availability
+        : [],
+    [productDetails]
+  );
+  const activeStoreId = storeId || selectedStoreId || "";
+  const activeStore = availability.find((s) => s.storeId === activeStoreId);
+
+  // Reset the choice whenever a different product is opened.
+  useEffect(() => {
+    setSelectedStoreId("");
+    setStoreStock(null);
+  }, [productDetails?._id]);
+
+  // Auto-select when only one store sells it.
+  useEffect(() => {
+    if (needsStorePicker && !selectedStoreId && availability.length === 1) {
+      setSelectedStoreId(availability[0].storeId);
+    }
+  }, [needsStorePicker, selectedStoreId, availability]);
 
   // Handle rating change
   function handleRatingChange(getRating) {
@@ -65,10 +93,20 @@ function ProductDetailsDialog({
       navigate("/auth/login");
       return;
     }
+    if (!activeStoreId) {
+      toast({
+        title: "Choose a store first",
+        description: "Pick the store you want to buy this product from.",
+        variant: "destructive",
+      });
+      return;
+    }
     let getCartItems = cartItems.items || [];
     if (getCartItems.length) {
       const indexOfCurrentItem = getCartItems.findIndex(
-        (item) => item.productId === getCurrentProductId
+        (item) =>
+          item.productId === getCurrentProductId &&
+          String(item.storeId || "") === String(activeStoreId)
       );
       if (indexOfCurrentItem > -1) {
         const getQuantity = getCartItems[indexOfCurrentItem].quantity;
@@ -90,7 +128,7 @@ function ProductDetailsDialog({
         userId: user?.id,
         productId: getCurrentProductId,
         quantity: 1,
-        storeId: productDetails?.storeId || storeId,
+        storeId: activeStoreId,
         sellerId: productDetails?.sellerId,
       })
     ).then((data) => {
@@ -266,14 +304,23 @@ function ProductDetailsDialog({
 
   // Fetch store stock when product or store changes
   useEffect(() => {
-    if (productDetails?._id && storeId) {
-      dispatch(
-        fetchStoreProductStock({ productId: productDetails._id, storeId })
-      ).then((res) => {
-        setStoreStock(res?.payload?.quantity ?? 0);
-      });
+    if (!productDetails?._id || !activeStoreId) {
+      setStoreStock(null);
+      return;
     }
-  }, [productDetails, storeId, dispatch]);
+    let cancelled = false;
+    dispatch(
+      fetchStoreProductStock({
+        productId: productDetails._id,
+        storeId: activeStoreId,
+      })
+    ).then((res) => {
+      if (!cancelled) setStoreStock(res?.payload?.quantity ?? 0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [productDetails, activeStoreId, dispatch]);
 
   // Only show approved feedback
   const approvedFeedback =
@@ -290,6 +337,8 @@ function ProductDetailsDialog({
   const stock =
     typeof storeStock === "number"
       ? storeStock
+      : needsStorePicker
+      ? activeStore?.quantity ?? null
       : typeof productDetails?.quantity === "number"
       ? productDetails.quantity
       : typeof productDetails?.totalStock === "number"
@@ -372,7 +421,13 @@ function ProductDetailsDialog({
                 className="h-1.5 w-1.5 rounded-full bg-current"
                 aria-hidden="true"
               />
-              {stock === 0
+              {needsStorePicker && !activeStoreId
+                ? availability.length === 0
+                  ? "Not on sale in any store yet"
+                  : `Available in ${availability.length} store${
+                      availability.length > 1 ? "s" : ""
+                    }`
+                : stock === 0
                 ? "Out of stock"
                 : stock !== null
                 ? stock < 10
@@ -381,6 +436,56 @@ function ProductDetailsDialog({
                 : "Connecting to store stock..."}
             </span>
           </div>
+          {needsStorePicker && availability.length > 0 && (
+            <fieldset className="mb-4">
+              <legend className="mb-2 text-sm font-semibold">
+                Buy from which store?
+              </legend>
+              <div className="grid gap-2">
+                {availability.map((s) => {
+                  const checked = s.storeId === activeStoreId;
+                  return (
+                    <label
+                      key={s.storeId}
+                      className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors ${
+                        checked
+                          ? "border-primary bg-primary/5"
+                          : "hover:bg-muted"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="store-choice"
+                        value={s.storeId}
+                        checked={checked}
+                        onChange={() => setSelectedStoreId(s.storeId)}
+                        className="h-4 w-4 accent-[hsl(var(--primary))]"
+                      />
+                      <StoreIcon
+                        className="h-4 w-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">
+                          {s.storeName}
+                        </span>
+                        {s.location && (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {s.location}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {s.quantity < 10
+                          ? `Only ${s.quantity} left`
+                          : `${s.quantity} in stock`}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {isBulk && (
             <div className="mb-3">
               <Label htmlFor="bulk-quantity">Quantity</Label>
@@ -396,7 +501,11 @@ function ProductDetailsDialog({
             </div>
           )}
           <div className="mb-5">
-            {stock === 0 ? (
+            {needsStorePicker && availability.length === 0 ? (
+              <Button className="w-full" disabled>
+                Not available in any store
+              </Button>
+            ) : stock === 0 ? (
               <Button className="w-full opacity-60 cursor-not-allowed" disabled>
                 Out of Stock
               </Button>
@@ -412,9 +521,14 @@ function ProductDetailsDialog({
             ) : (
               <Button
                 className="w-full"
+                disabled={needsStorePicker && !activeStoreId}
                 onClick={() => handleAddToCart(productDetails?._id, stock)}
               >
-                Add to Cart
+                {needsStorePicker && !activeStoreId
+                  ? "Choose a store first"
+                  : activeStore
+                  ? `Add to cart from ${activeStore.storeName}`
+                  : "Add to Cart"}
               </Button>
             )}
           </div>

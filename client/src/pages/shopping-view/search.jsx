@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Search, SearchX, X } from "lucide-react";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import ShoppingProductTile from "@/components/shopping-view/product-tile";
@@ -14,8 +14,6 @@ import {
   resetSearchResults,
 } from "@/store/shop/search-slice";
 import { fetchProductDetails } from "@/store/shop/products-slice";
-import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
-import { useToast } from "@/components/ui/use-toast";
 
 function SearchResultsSkeleton() {
   return (
@@ -40,7 +38,6 @@ function SearchResultsSkeleton() {
 
 function SearchProducts() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const initialKeyword = searchParams.get("keyword") || "";
   const [keyword, setKeyword] = useState(initialKeyword);
   const [page, setPage] = useState(1);
@@ -50,8 +47,6 @@ function SearchProducts() {
     (state) => state.shopSearch
   );
   const { productDetails } = useSelector((state) => state.shopProducts);
-  const { user } = useSelector((state) => state.auth);
-  const { toast } = useToast();
   const activeKeyword = searchParams.get("keyword") || "";
 
   useEffect(() => {
@@ -81,30 +76,6 @@ function SearchProducts() {
   useEffect(() => {
     if (productDetails) setOpenDetailsDialog(true);
   }, [productDetails]);
-
-  function handleAddToCart(productId) {
-    if (!user?.id) {
-      toast({
-        title: "Please log in to add to cart",
-        description: "Login is required to add items to cart.",
-      });
-      navigate("/auth/login");
-      return Promise.resolve();
-    }
-    return dispatch(
-      addToCart({ userId: user.id, productId, quantity: 1 })
-    ).then((result) => {
-      if (result?.payload?.success) {
-        dispatch(fetchCartItems(user.id));
-        toast({ title: "Product is added to cart" });
-      } else {
-        toast({
-          title: result?.payload?.message || "Could not add to cart",
-          variant: "destructive",
-        });
-      }
-    });
-  }
 
   const showInitialState = !activeKeyword && !isLoading;
   const showEmptyResults =
@@ -196,7 +167,6 @@ function SearchProducts() {
                     handleGetProductDetails={(id) =>
                       dispatch(fetchProductDetails(id))
                     }
-                    handleAddToCart={handleAddToCart}
                   />
                 ))}
               </div>

@@ -4,14 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import {
   fetchAllFilteredProducts,
   fetchProductDetails,
 } from "@/store/shop/products-slice";
 import { getFeatureImages } from "@/store/common-slice";
 import { fetchAllStores } from "@/store/shop/store-slice";
-import { useToast } from "@/components/ui/use-toast";
 import ShoppingHeader from "@/components/shopping-view/header";
 import ShoppingFooter from "@/components/shopping-view/footer";
 import HeroCarousel from "@/components/shopping-view/hero-carousel";
@@ -38,10 +36,8 @@ function LandingPage() {
     (state) => state.stores
   );
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
-  const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   function handleNavigateToStore(store) {
     navigate(`/shop/store/${store._id || store.storeId}`);
@@ -49,37 +45,6 @@ function LandingPage() {
 
   function handleGetProductDetails(productId) {
     dispatch(fetchProductDetails(productId));
-  }
-
-  function handleAddtoCart(productId) {
-    if (!user?.id) {
-      toast({
-        title: "Please log in to add to cart",
-        description: "Login is required to add items to cart.",
-      });
-      navigate("/auth/login");
-      return Promise.resolve();
-    }
-
-    return dispatch(
-      addToCart({
-        userId: user.id,
-        productId,
-        quantity: 1,
-      })
-    ).then((data) => {
-      if (data?.payload?.success) {
-        dispatch(fetchCartItems(user.id));
-        toast({
-          title: "Product added to cart",
-        });
-      } else {
-        toast({
-          title: data?.payload?.message || "Could not add to cart",
-          variant: "destructive",
-        });
-      }
-    });
   }
 
   useEffect(() => {
@@ -124,7 +89,6 @@ function LandingPage() {
         pagination={listPagination}
         onPageChange={setPage}
         handleGetProductDetails={handleGetProductDetails}
-        handleAddToCart={handleAddtoCart}
       />
 
       {/* Bulk Request Section */}

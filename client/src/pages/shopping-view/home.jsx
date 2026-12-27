@@ -5,14 +5,12 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import {
   fetchAllFilteredProducts,
   fetchProductDetails,
 } from "@/store/shop/products-slice";
 import { getFeatureImages } from "@/store/common-slice";
 import { fetchAllStores } from "@/store/shop/store-slice";
-import { useToast } from "@/components/ui/use-toast";
 import HeroCarousel from "@/components/shopping-view/hero-carousel";
 import StoreShowcase from "@/components/shopping-view/store-showcase";
 import FeaturedProducts from "@/components/shopping-view/featured-products";
@@ -34,11 +32,9 @@ function ShoppingHome() {
   } = useSelector((state) => state.shopProducts);
   const { featureImageList } = useSelector((state) => state.commonFeature);
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
-  const { user } = useSelector((state) => state.auth);
   const { stores, status: storesStatus } = useSelector((state) => state.stores);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   function handleNavigateToStore(store) {
     navigate(`/shop/store/${store._id || store.storeId}`);
@@ -46,37 +42,6 @@ function ShoppingHome() {
 
   function handleGetProductDetails(getCurrentProductId) {
     dispatch(fetchProductDetails(getCurrentProductId));
-  }
-
-  function handleAddtoCart(getCurrentProductId) {
-    if (!user?.id) {
-      toast({
-        title: "Please log in to add to cart",
-        description: "Login is required to add items to cart.",
-      });
-      navigate("/auth/login");
-      return Promise.resolve();
-    }
-
-    return dispatch(
-      addToCart({
-        userId: user?.id,
-        productId: getCurrentProductId,
-        quantity: 1,
-      })
-    ).then((data) => {
-      if (data?.payload?.success) {
-        dispatch(fetchCartItems(user?.id));
-        toast({
-          title: "Product is added to cart",
-        });
-      } else {
-        toast({
-          title: data?.payload?.message || "Could not add to cart",
-          variant: "destructive",
-        });
-      }
-    });
   }
 
   useEffect(() => {
@@ -119,7 +84,6 @@ function ShoppingHome() {
         pagination={listPagination}
         onPageChange={setPage}
         handleGetProductDetails={handleGetProductDetails}
-        handleAddToCart={handleAddtoCart}
       />
 
       {/* Bulk Request Section */}

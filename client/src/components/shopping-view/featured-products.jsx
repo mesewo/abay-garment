@@ -31,7 +31,6 @@ function FeaturedProducts({
   pagination = { page: 1, limit: 20, total: 0 },
   onPageChange,
   handleGetProductDetails,
-  handleAddToCart,
 }) {
   return (
     <section
@@ -68,7 +67,6 @@ function FeaturedProducts({
                   key={product._id}
                   product={product}
                   handleGetProductDetails={handleGetProductDetails}
-                  handleAddToCart={handleAddToCart}
                 />
               ))}
             </div>

@@ -61,7 +61,7 @@ function MenuItems({ mobile = false, onNavigate }) {
     <nav
       aria-label="Main"
       className={cn(
-        mobile ? "flex flex-col gap-1" : "flex items-center gap-1"
+        mobile ? "flex flex-col gap-1" : "flex items-center gap-6 lg:gap-8"
       )}
     >
       {shoppingViewHeaderMenuItems.map((menuItem) => {

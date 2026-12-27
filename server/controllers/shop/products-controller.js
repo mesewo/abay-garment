@@ -44,13 +44,27 @@ export const getFilteredProducts = async (req, res) => {
     
     const { page, limit, skip } = getPagination(req.query);
     const [products, total] = await Promise.all([
-      Product.find(filters).sort(sort).skip(skip).limit(limit),
+      Product.find(filters).sort(sort).skip(skip).limit(limit).lean(),
       Product.countDocuments(filters),
     ]);
 
+    // Attach real store stock so lists without a store context can show
+    // "in N stores" instead of the factory-wide totalStock.
+    const stockRows = products.length
+      ? await StoreProduct.aggregate([
+          { $match: { product: { $in: products.map((p) => p._id) }, quantity: { $gt: 0 } } },
+          { $group: { _id: "$product", storeStock: { $sum: "$quantity" }, storeCount: { $sum: 1 } } },
+        ])
+      : [];
+    const stockByProduct = new Map(stockRows.map((r) => [String(r._id), r]));
+    const data = products.map((p) => {
+      const row = stockByProduct.get(String(p._id));
+      return { ...p, storeStock: row?.storeStock || 0, storeCount: row?.storeCount || 0 };
+    });
+
     res.status(200).json({
       success: true,
-      data: products,
+      data,
       page,
       limit,
       total,
@@ -84,7 +98,13 @@ export const getStoreProductStock = async (req, res) => {
 export const getProductDetails = async (req, res) => {
   try {
     const { id } = req.params;
-    const product = await Product.findById(id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product id",
+      });
+    }
+    const product = await Product.findById(id).lean();
 
     if (!product) {
       return res.status(404).json({
@@ -93,9 +113,22 @@ export const getProductDetails = async (req, res) => {
       });
     }
 
+    const rows = await StoreProduct.find({ product: id, quantity: { $gt: 0 } })
+      .populate("store", "name location")
+      .lean();
+    const availability = rows
+      .filter((r) => r.store)
+      .map((r) => ({
+        storeId: String(r.store._id),
+        storeName: r.store.name,
+        location: r.store.location || "",
+        quantity: r.quantity,
+      }))
+      .sort((a, b) => b.quantity - a.quantity);
+
     res.status(200).json({
       success: true,
-      data: product,
+      data: { ...product, availability },
     });
   } catch (error) {
     logger.error(error);
