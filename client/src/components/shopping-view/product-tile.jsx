@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { Card, CardContent } from "../ui/card";
-import { Badge } from "../ui/badge";
 import { Heart, ImageOff, ShoppingCart, Star } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -26,7 +24,7 @@ function renderStars(rating) {
       stars.push(
         <Star
           key={i}
-          className="h-3.5 w-3.5 text-primary"
+          className="h-3.5 w-3.5 text-gold"
           fill="currentColor"
           aria-hidden="true"
         />
@@ -35,7 +33,7 @@ function renderStars(rating) {
       stars.push(
         <Star
           key={i}
-          className="h-3.5 w-3.5 text-primary"
+          className="h-3.5 w-3.5 text-gold"
           style={{ clipPath: "inset(0 50% 0 0)" }}
           fill="currentColor"
           aria-hidden="true"
@@ -45,7 +43,7 @@ function renderStars(rating) {
       stars.push(
         <Star
           key={i}
-          className="h-3.5 w-3.5 text-gray-300 dark:text-gray-600"
+          className="h-3.5 w-3.5 text-muted-foreground/40"
           aria-hidden="true"
         />
       );
@@ -159,8 +157,8 @@ function ShoppingProductTile({
   const isLowStock = stock !== null && stock > 0 && stock < 10;
 
   return (
-    <Card className="group flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card">
-      <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
+    <article className="group flex h-full w-full flex-col">
+      <div className="relative overflow-hidden rounded-md bg-muted">
         <button
           type="button"
           onClick={openDetails}
@@ -168,7 +166,7 @@ function ShoppingProductTile({
           className="block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {imageError || !product?.image ? (
-            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-gray-400 sm:h-72">
+            <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 text-muted-foreground">
               <ImageOff className="h-8 w-8" aria-hidden="true" />
               <span className="text-xs">Image unavailable</span>
             </div>
@@ -179,29 +177,29 @@ function ShoppingProductTile({
               loading="lazy"
               onError={() => setImageError(true)}
               className={cn(
-                "h-64 w-full object-cover transition-transform duration-500 group-hover:scale-105 sm:h-72",
-                isOutOfStock && "opacity-60 grayscale-[35%]"
+                "aspect-[4/5] w-full object-cover",
+                isOutOfStock && "opacity-50 grayscale"
               )}
             />
           )}
         </button>
 
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
+        <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1">
           {isOutOfStock ? (
-            <Badge variant="destructive">
+            <span className="rounded-sm bg-foreground px-2 py-0.5 text-xs font-medium text-background">
               Out of stock
-            </Badge>
+            </span>
           ) : (
             <>
               {discountPercent > 0 && (
-                <Badge className="bg-primary text-primary-foreground hover:bg-primary">
+                <span className="rounded-sm bg-gold px-2 py-0.5 text-xs font-semibold text-foreground">
                   -{discountPercent}%
-                </Badge>
+                </span>
               )}
               {isLowStock && !needsStoreChoice && (
-                <Badge variant="secondary">
+                <span className="rounded-sm bg-background/90 px-2 py-0.5 text-xs font-medium text-clay">
                   Only {stock} left
-                </Badge>
+                </span>
               )}
             </>
           )}
@@ -209,34 +207,37 @@ function ShoppingProductTile({
 
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="icon"
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={isWishlisted}
           disabled={wishlist.status === "loading"}
-          className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90 text-gray-700 shadow-sm backdrop-blur hover:bg-white dark:bg-gray-900/80 dark:text-gray-100 dark:hover:bg-gray-900"
+          className="absolute right-2 top-2 h-8 w-8 rounded-md bg-background/90 text-foreground hover:bg-background"
           onClick={handleWishlistClick}
         >
           <Heart
-            className={cn(
-              "h-4 w-4",
-              isWishlisted && "fill-red-500 text-red-500"
-            )}
+            className={cn("h-4 w-4", isWishlisted && "fill-clay text-clay")}
           />
         </Button>
+
+        {/* Woven stripe appears on hover or keyboard focus */}
+        <div
+          className="tilet-thin absolute inset-x-0 bottom-0 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100"
+          aria-hidden="true"
+        />
       </div>
 
-      <CardContent className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col pt-3">
         <button
           type="button"
           onClick={openDetails}
-          className="line-clamp-2 min-h-[2.75rem] text-left text-base font-semibold leading-snug text-card-foreground transition-colors hover:text-blue-700 dark:hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="line-clamp-2 min-h-[2.5rem] text-left text-sm font-medium leading-snug text-foreground hover:underline hover:decoration-gold hover:decoration-2 hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {product?.title}
         </button>
 
-        <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-lg font-bold text-primary">
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+          <span className="font-display text-lg text-primary">
             {formatPrice(hasSale ? effectivePrice : originalPrice)}
           </span>
           {hasSale && (
@@ -247,7 +248,7 @@ function ShoppingProductTile({
         </div>
 
         <div
-          className="mt-2 flex items-center gap-1"
+          className="mt-1.5 flex items-center gap-1"
           aria-label={
             avgRating > 0
               ? `Rated ${avgRating.toFixed(1)} out of 5${
@@ -256,29 +257,34 @@ function ShoppingProductTile({
               : "No reviews yet"
           }
         >
-          <div className="flex items-center gap-0.5" aria-hidden="true">
-            {renderStars(avgRating)}
-          </div>
-          <span className="ml-1 truncate text-xs text-muted-foreground">
-            {avgRating > 0
-              ? feedbackCount > 0
-                ? `${avgRating.toFixed(1)} (${feedbackCount})`
-                : avgRating.toFixed(1)
-              : "No reviews yet"}
-          </span>
+          {avgRating > 0 ? (
+            <>
+              <div className="flex items-center gap-0.5" aria-hidden="true">
+                {renderStars(avgRating)}
+              </div>
+              <span className="ml-1 text-xs text-muted-foreground">
+                {feedbackCount > 0
+                  ? `${avgRating.toFixed(1)} (${feedbackCount})`
+                  : avgRating.toFixed(1)}
+              </span>
+            </>
+          ) : (
+            <span className="text-xs text-muted-foreground">No reviews yet</span>
+          )}
         </div>
 
         {needsStoreChoice && !isOutOfStock && (
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {storeCount > 0
               ? `Sold in ${storeCount} store${storeCount > 1 ? "s" : ""}`
               : "Choose a store to see stock"}
           </p>
         )}
 
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-3">
           <Button
             type="button"
+            variant={needsStoreChoice ? "outline" : "default"}
             className="w-full"
             disabled={isOutOfStock || isAdding}
             onClick={handleAddToCartClick}
@@ -293,8 +299,8 @@ function ShoppingProductTile({
               : "Add to cart"}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }
 

@@ -25,6 +25,8 @@ const bulkHighlights = [
 
 function LandingPage() {
   const [page, setPage] = useState(1);
+  const [category, setCategory] = useState([]);
+  const [sort, setSort] = useState("price-lowtohigh");
   const {
     productList,
     productDetails,
@@ -54,12 +56,12 @@ function LandingPage() {
   useEffect(() => {
     dispatch(
       fetchAllFilteredProducts({
-        filterParams: {},
-        sortParams: "price-lowtohigh",
+        filterParams: category.length ? { category: category.join(",") } : {},
+        sortParams: sort,
         page,
       })
     );
-  }, [dispatch, page]);
+  }, [dispatch, page, category, sort]);
 
   useEffect(() => {
     dispatch(getFeatureImages());
@@ -89,6 +91,16 @@ function LandingPage() {
         pagination={listPagination}
         onPageChange={setPage}
         handleGetProductDetails={handleGetProductDetails}
+        category={category}
+        onCategoryChange={(next) => {
+          setPage(1);
+          setCategory(next);
+        }}
+        sort={sort}
+        onSortChange={(next) => {
+          setPage(1);
+          setSort(next);
+        }}
       />
 
       {/* Bulk Request Section */}

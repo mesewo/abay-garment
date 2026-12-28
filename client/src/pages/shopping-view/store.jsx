@@ -13,13 +13,8 @@ import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { getAllFeedback } from "@/store/shop/feedback-slice";
 import ShoppingHeader from "@/components/shopping-view/header";
 import ShoppingFooter from "@/components/shopping-view/footer";
+import CategoryChips from "@/components/shopping-view/category-chips";
 import PaginationControls from "@/components/common/pagination-controls";
-
-const categories = [
-  { id: "men", label: "Men" },
-  { id: "women", label: "Women" },
-  { id: "kids", label: "Kids" },
-];
 
 function StorePage() {
   const { storeId } = useParams();
@@ -116,38 +111,6 @@ function StorePage() {
     });
   }
 
-  function SidebarFilters() {
-    return (
-      <div className="w-64 pr-6">
-        <h3 className="font-bold mb-4 text-lg">Filter by Category</h3>
-        <div className="space-y-2">
-          {categories.map((cat) => (
-            <label
-              key={cat.id}
-              className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={filters.category.includes(cat.id)}
-                onChange={(e) => {
-                  setPage(1);
-                  setFilters((prev) => ({
-                    ...prev,
-                    category: e.target.checked
-                      ? [...prev.category, cat.id]
-                      : prev.category.filter((c) => c !== cat.id),
-                  }));
-                }}
-                className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-              />
-              <span className="text-gray-700">{cat.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   if (storeStatus === "loading") {
     return (
       <div className="flex flex-col min-h-screen">
@@ -170,11 +133,11 @@ function StorePage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
       <ShoppingHeader />
       <div className="container mx-auto px-4 py-8 flex-1">
         {/* Store Banner */}
-        <div className="relative rounded-xl overflow-hidden mb-8 h-64">
+        <div className="relative mb-8 h-56 overflow-hidden rounded-md sm:h-64">
           <img
             src={
               storeInfo.image ||
@@ -183,48 +146,28 @@ function StorePage() {
             alt={storeInfo.name}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-6">
+          <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 to-transparent p-6">
             <div>
-              <h1 className="text-4xl font-bold text-white">
+              <h1 className="font-display text-3xl text-white sm:text-4xl">
                 {storeInfo.name}
               </h1>
               <p className="text-gray-200 mt-2">{storeInfo.description}</p>
             </div>
           </div>
+          <div className="tilet-thin absolute inset-x-0 bottom-0" aria-hidden="true" />
         </div>
 
-        <div className="flex flex-col md:flex-row gap-8">
-          {/* Sidebar */}
-          <div className="w-64 pr-6">
-            <h3 className="font-bold mb-4 text-lg">Filter by Category</h3>
-            <div className="space-y-2">
-              {categories.map((cat) => (
-                <label
-                  key={cat.id}
-                  className="flex items-center space-x-3 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={filters.category.includes(cat.id)}
-                onChange={(e) => {
-                  setPage(1);
-                  setFilters((prev) => ({
-                        ...prev,
-                        category: e.target.checked
-                          ? [...prev.category, cat.id]
-                          : prev.category.filter((c) => c !== cat.id),
-                      }));
-                    }}
-                    className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-                  />
-                  <span className="text-gray-800 dark:text-gray-200">{cat.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
+        <div className="flex flex-col gap-6">
           {/* Main content */}
           <div className="flex-1">
+            <CategoryChips
+              className="mb-4"
+              value={filters.category}
+              onChange={(next) => {
+                setPage(1);
+                setFilters((prev) => ({ ...prev, category: next }));
+              }}
+            />
             <div className="mb-6">
               <div className="relative">
                 <input
@@ -236,10 +179,10 @@ function StorePage() {
                     setPage(1);
                     setSearchValue(e.target.value.slice(0, 50));
                   }}
-                  className="w-full p-3 pl-10 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm"
+                  className="w-full p-3 pl-10 rounded-md border border-border bg-background text-foreground focus:ring-2 focus:ring-ring focus:border-ring"
                 />
                 <svg
-                  className="absolute left-3 top-3.5 h-5 w-5 text-gray-400"
+                  className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -252,10 +195,10 @@ function StorePage() {
             {/* Product Grid */}
             {isLoading ? (
               <div className="flex justify-center items-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500"></div>
+                <div className="animate-spin rounded-full h-10 w-10 border-2 border-muted border-t-primary"></div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {intersectionProducts.length > 0 ? (
                   intersectionProducts.map((productItem) => (
                     <ShoppingProductTile
@@ -266,7 +209,7 @@ function StorePage() {
                     />
                   ))
                 ) : (
-                  <div className="col-span-full py-12 text-center text-gray-600 dark:text-gray-300">
+                  <div className="col-span-full py-12 text-center text-muted-foreground">
                     <p>No products found</p>
                   </div>
                 )}

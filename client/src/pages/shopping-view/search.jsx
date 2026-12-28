@@ -17,7 +17,7 @@ import { fetchProductDetails } from "@/store/shop/products-slice";
 
 function SearchResultsSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
       {Array.from({ length: 8 }).map((_, index) => (
         <div
           key={index}
@@ -159,7 +159,7 @@ function SearchProducts() {
                   {pagination.total === 1 ? "" : "s"} for “{activeKeyword}”
                 </p>
               )}
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {searchResults.map((product) => (
                   <ShoppingProductTile
                     key={product._id}
