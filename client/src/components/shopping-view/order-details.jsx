@@ -5,6 +5,7 @@ import { DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Separator } from "../ui/separator";
 import { Button } from "../ui/button";
 import { QRCode } from "react-qr-code";
+import OrderTimeline, { describeStatus, STATUS_TONE_CLASS } from "./order-timeline";
 
 function getDayDifference(start, end) {
   if (!start || !end) return "-";
@@ -18,23 +19,6 @@ function ShoppingOrderDetailsView({ orderDetails }) {
   const { user } = useSelector((state) => state.auth);
   const isSeller = user?.role === "seller";
   const printRef = useRef();
-
-  const statusVariant = (status) => {
-    switch (status) {
-      case "confirmed":
-        return "bg-emerald-50 text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-400";
-      case "rejected":
-        return "bg-rose-50 text-rose-800 dark:bg-rose-900/20 dark:text-rose-400";
-      case "pending":
-        return "bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400";
-      case "shipped":
-        return "bg-blue-50 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400";
-      case "delivered":
-        return "bg-violet-50 text-violet-800 dark:bg-violet-900/20 dark:text-violet-400";
-      default:
-        return "bg-gray-50 text-gray-800 dark:bg-gray-800/50 dark:text-gray-300";
-    }
-  };
 
   const paymentVariant = (status) => {
     switch (status) {
@@ -87,9 +71,10 @@ function ShoppingOrderDetailsView({ orderDetails }) {
           </div>
         </div>
 
-        {orderDetails?.needsRefund && (
-          <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">Your refund is being processed by the shop.</p>
-        )}
+        <div>
+          <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">Order progress</h3>
+          <OrderTimeline order={orderDetails} />
+        </div>
 
         {/* Order Summary Section */}
         <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl">
@@ -114,9 +99,9 @@ function ShoppingOrderDetailsView({ orderDetails }) {
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Order Status</p>
-              <Badge className={`${statusVariant(orderDetails?.orderStatus)} text-xs py-1 px-2 rounded-full`}>
-                {orderDetails?.orderStatus}
-              </Badge>
+              <span className={`inline-block ${STATUS_TONE_CLASS[describeStatus(orderDetails?.orderStatus).tone]} text-xs font-medium py-1 px-2 rounded-full`}>
+                {describeStatus(orderDetails?.orderStatus).label}
+              </span>
             </div>
           </div>
         </div>

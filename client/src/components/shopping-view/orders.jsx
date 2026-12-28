@@ -21,6 +21,7 @@ import { Badge } from "../ui/badge";
 import axios from "axios";
 import { useToast } from "@/components/ui/use-toast";
 import { formatPrice } from "@/lib/utils";
+import { describeStatus, STATUS_TONE_CLASS } from "./order-timeline";
 
 function ShoppingOrders() {
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
@@ -99,17 +100,13 @@ function ShoppingOrders() {
                         {String(orderItem?.orderDate || orderItem?.createdAt || "").split("T")[0]}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          className={`py-1 px-3 ${
-                            orderItem?.orderStatus === "confirmed"
-                              ? "bg-green-500"
-                              : orderItem?.orderStatus === "rejected"
-                              ? "bg-red-600"
-                              : "bg-black"
+                        <span
+                          className={`inline-block rounded-full py-1 px-3 text-xs font-medium ${
+                            STATUS_TONE_CLASS[describeStatus(orderItem?.orderStatus).tone]
                           }`}
                         >
-                          {orderItem?.orderStatus}
-                        </Badge>
+                          {describeStatus(orderItem?.orderStatus).label}
+                        </span>
                         {orderItem?.needsRefund && <p className="mt-1 text-xs text-amber-700">Refund being processed by the shop</p>}
                       </TableCell>
                       <TableCell>
